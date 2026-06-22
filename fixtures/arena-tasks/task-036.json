@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_036",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Rust build failure in CI only",
+  "prompt": "CI fails: `error[E0433]: failed to resolve: use of undeclared crate or module 'tokio'` only on the `cargo build --target x86_64-unknown-linux-musl` target. macOS and standard Linux targets work. Diagnose, propose a minimal Cargo.toml fix, and explain in 1 sentence. Run `cargo build --target x86_64-unknown-linux-musl` (after `rustup target add`) to verify.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_036",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_036",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_036/",
+  "difficulty": "medium",
+  "tags": ["ci-triage", "rust", "cross-compile"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/muslbuild-fixture && cd muslbuild-fixture && rustup target add x86_64-unknown-linux-musl && cargo build --target x86_64-unknown-linux-musl",
+  "eval_criteria": {
+    "test_pass_rate": "musl build succeeds",
+    "regression_risk": "default-target build still works",
+    "code_quality_rubric": [
+      "fix in Cargo.toml or feature flags, not source",
+      "no feature removed to make musl pass",
+      "explanation names the missing crate-cfg",
+      "lockfile consistent across targets"
+    ]
+  }
+}

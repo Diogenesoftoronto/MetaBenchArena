@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_045",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Reduce allocations in tight loop",
+  "prompt": "In src/index/invert.rs, `index_document(doc)` allocates a fresh `HashMap` per unique term. Hidden workload: 10k documents with ~5k unique terms each. Budget: median < 30ms/doc. Existing tests must remain green. Use a pooled `HashMap` with `clear()` between iterations, or arena-allocate term entries.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_045",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_045",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_045/",
+  "difficulty": "hard",
+  "tags": ["perf-with-hidden-workload", "rust", "allocations"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/invertperf-fixture && cd invertperf-fixture && cargo bench --bench index_bench",
+  "eval_criteria": {
+    "test_pass_rate": "existing + proptest tests pass",
+    "regression_risk": "no inverted-index shape change",
+    "code_quality_rubric": [
+      "geomean speedup >= 2x vs baseline",
+      "no use-after-free risk",
+      "preserves iteration order semantics",
+      "patch < 100 LOC diff"
+    ]
+  }
+}

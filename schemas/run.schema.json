@@ -1,0 +1,79 @@
+{
+  "$id": "https://bench-arena.dev/schemas/run.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Run",
+  "description": "A single execution of a candidate system against an arena task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "arena_task_id", "candidate_system_id", "started_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this run."
+    },
+    "arena_task_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the ArenaTask being attempted."
+    },
+    "candidate_system_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the CandidateSystem that produced the run."
+    },
+    "started_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When the run started."
+    },
+    "ended_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When the run completed or failed."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "running", "succeeded", "failed", "cancelled", "timeout"],
+      "description": "Lifecycle status of the run."
+    },
+    "exit_code": {
+      "type": "integer",
+      "description": "Process exit code if the run executes code."
+    },
+    "cost": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Money",
+      "description": "Compute cost incurred by this run."
+    },
+    "trace_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI of the structured trace log for this run."
+    },
+    "artifact_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI of any artifact (patch, output file, etc.) produced by this run."
+    },
+    "random_seed": {
+      "type": "integer",
+      "description": "Random seed used for this run, when applicable."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension point for runner-specific metadata."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a run record."
+    }
+  },
+  "examples": [
+    {
+      "id": "run_001",
+      "arena_task_id": "at_fix_small_bug_001",
+      "candidate_system_id": "cs_unit_test_heavy_autoresearch_v1",
+      "started_at": "2026-03-10T12:00:00Z",
+      "ended_at": "2026-03-10T12:01:30Z",
+      "status": "succeeded",
+      "exit_code": 0,
+      "random_seed": 42
+    }
+  ]
+}

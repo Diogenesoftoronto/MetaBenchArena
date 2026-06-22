@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ *
+ * Bench Arena design tokens
+ *
+ * Convention: every token lives in `--ba-*` so we can validate that
+ * everything we render goes through a documented token, never a raw
+ * hex literal. Tokens are themed inside `@theme` so Tailwind v4 emits
+ * matching utility classes (e.g. `--color-arena-900` -> `bg-arena-900`).
+ * ------------------------------------------------------------------ */
+
+@theme {
+  /* Color: surface / ink */
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+  --color-ink-950: #020617;
+
+  --color-surface-0: #020617;
+  --color-surface-1: #0b1220;
+  --color-surface-2: #111827;
+  --color-surface-3: #1f2937;
+  --color-surface-4: #334155;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+
+  --color-accent-300: #7dd3fc;
+  --color-accent-400: #38bdf8;
+  --color-accent-500: #0ea5e9;
+  --color-accent-600: #0284c7;
+
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #818cf8;
+  --color-violet-500: #6366f1;
+  --color-violet-600: #4f46e5;
+
+  --color-success-300: #6ee7b7;
+  --color-success-400: #34d399;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+
+  --color-warn-300: #fcd34d;
+  --color-warn-400: #fbbf24;
+  --color-warn-500: #f59e0b;
+  --color-warn-600: #d97706;
+
+  --color-danger-300: #fca5a5;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+
+  /* Semantic aliases used across the app */
+  --color-arena-900: var(--color-surface-0);
+  --color-arena-800: var(--color-surface-1);
+  --color-arena-700: var(--color-surface-2);
+  --color-arena-600: var(--color-surface-3);
+  --color-arena-500: var(--color-surface-4);
+  --color-arena-foreground: #e5edff;
+  --color-arena-muted: var(--color-ink-400);
+  --color-arena-border: rgba(148, 163, 184, 0.16);
+  --color-arena-primary: var(--color-accent-400);
+  --color-arena-primary-strong: var(--color-accent-500);
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --font-display: "Inter Display", var(--font-sans);
+
+  /* Spacing scale (multiple of 4) */
+  --spacing: 0.25rem;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 28px -18px rgba(2, 6, 23, 0.65);
+  --shadow-pop: 0 20px 48px -16px rgba(2, 6, 23, 0.75);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+}
+
+/* ------------------------------------------------------------------ *
+ * Base layer: body bg, typography defaults, selection styles,
+ * scrollbar styling, focus rings.
+ * ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-arena-900);
+    color: var(--color-arena-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01", "cv02", "cv03", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent-400) 28%, transparent);
+    color: white;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-arena-900);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-arena-500);
+    border-radius: 8px;
+    border: 2px solid var(--color-arena-900);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-600);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-400);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Component utilities built on top of the token system.
+ * `ba-` prefix denotes Bench-Arena-owned utilities.
+ * ------------------------------------------------------------------ */
+
+@utility ba-mono {
+  font-family: var(--font-mono);
+}
+
+@utility ba-gridlines {
+  background-image: linear-gradient(
+      to right,
+      rgba(125, 211, 252, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(125, 211, 252, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@utility ba-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-arena-700) 90%, transparent),
+    color-mix(in srgb, var(--color-arena-800) 92%, transparent)
+  );
+  border: 1px solid var(--color-arena-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+@utility ba-glass {
+  background: color-mix(in srgb, var(--color-arena-700) 75%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+@utility ba-divider {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-arena-border) 16%,
+    var(--color-arena-border) 84%,
+    transparent
+  );
+}
+
+@utility ba-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--color-arena-border);
+  background: color-mix(in srgb, var(--color-arena-700) 60%, transparent);
+  color: var(--color-arena-foreground);
+}
+
+/* Custom keyframes used by viz components (sparkline draw-in, etc.) */
+@keyframes ba-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes ba-draw-in {
+  from {
+    stroke-dashoffset: var(--len, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ba-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Link hover (used in sidebar/nav) */
+@utility ba-link {
+  position: relative;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.ba-link:hover {
+  color: var(--color-accent-300);
+}
+
+/* Code/paste formatting for prompt cards */
+.prose-ba {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--color-ink-200);
+}

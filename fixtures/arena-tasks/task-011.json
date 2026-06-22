@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_011",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add --json flag to CLI tool",
+  "prompt": "In cmd/report/main.go, add a `--json` flag to the `report` subcommand that emits the same data as the default text output but as a single JSON object on stdout. Add tests in cmd/report/main_test.go that (a) parse the JSON output and assert each field is present, and (b) verify default text output is unchanged. Existing tests must still pass.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_011",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_011",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_011/",
+  "difficulty": "easy",
+  "tags": ["focused-feature", "go", "cli"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/reportcli-fixture && cd reportcli-fixture && go test ./cmd/report/... -v",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. new --json tests",
+    "regression_risk": "any pre-existing CLI test broken",
+    "code_quality_rubric": [
+      "no behavior change without --json",
+      "JSON uses stable field names",
+      "stderr used for non-data messages",
+      "tests cover both empty and populated cases"
+    ]
+  }
+}

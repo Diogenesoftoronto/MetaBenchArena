@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_018",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add bulk import endpoint",
+  "prompt": "In controllers/import_controller.go, add `POST /import` accepting a multipart `file` (CSV with header row) and a `dry_run` form field. When dry_run=true, validate and return per-row errors without persisting. When false, persist atomically (all-or-nothing) and return a summary. Add table-driven tests in controllers/import_controller_test.go covering happy path, partial-failure, and full-failure paths.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_018",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_018",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_018/",
+  "difficulty": "hard",
+  "tags": ["focused-feature", "go", "api"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/importbulk-fixture && cd importbulk-fixture && go test ./controllers/... -run TestImport",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. atomic-rollback test",
+    "regression_risk": "any other controller test failing",
+    "code_quality_rubric": [
+      "uses transaction for non-dry-run",
+      "streaming CSV parse, not full load",
+      "error response is per-row, not global",
+      "test uses real DB transaction"
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$id": "https://bench-arena.dev/schemas/response.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Response",
+  "description": "The structured output emitted by a candidate system during a single arena-task run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "run_id", "arena_task_id", "candidate_system_id", "submitted_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this response."
+    },
+    "run_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Run that produced this response."
+    },
+    "arena_task_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the ArenaTask being answered."
+    },
+    "candidate_system_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the CandidateSystem that produced the response."
+    },
+    "submitted_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this response was finalized."
+    },
+    "output_text": {
+      "type": "string",
+      "description": "Final text answer or summary produced by the system."
+    },
+    "output_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "uri"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Kind of artifact (e.g. patch, screenshot, log)."
+          },
+          "uri": {
+            "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+            "description": "URI of the artifact."
+          }
+        }
+      },
+      "description": "Artifacts (patches, files, screenshots) produced alongside the response."
+    },
+    "passed_verifier": {
+      "type": "boolean",
+      "description": "Whether the response passed the arena-task verifier, if any."
+    },
+    "verifier_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Verifier score normalized to [0, 1]."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension point for response metadata."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a response record."
+    }
+  },
+  "examples": [
+    {
+      "id": "resp_run_001",
+      "run_id": "run_001",
+      "arena_task_id": "at_fix_small_bug_001",
+      "candidate_system_id": "cs_unit_test_heavy_autoresearch_v1",
+      "submitted_at": "2026-03-10T12:01:30Z",
+      "output_text": "Replaced `>` with `>=` in `reverse_words`; tests pass.",
+      "passed_verifier": true,
+      "verifier_score": 1.0
+    }
+  ]
+}

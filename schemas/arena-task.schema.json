@@ -1,0 +1,100 @@
+{
+  "$id": "https://bench-arena.dev/schemas/arena-task.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArenaTask",
+  "description": "A held-out real-world task used to compare candidate systems in the arena.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain_id", "prompt", "created_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this arena task."
+    },
+    "domain_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Domain this task belongs to."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Task description presented to candidate systems."
+    },
+    "context_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI for additional task context (repo, files, environment)."
+    },
+    "verifier_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI of the hidden verifier or grading artifact."
+    },
+    "hidden_oracle_location": {
+      "type": "string",
+      "description": "Filesystem path or URI pointing to the hidden test oracle for this task."
+    },
+    "difficulty": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Difficulty",
+      "description": "Coarse difficulty bucket."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString"
+      },
+      "description": "Free-form taxonomy tags."
+    },
+    "is_held_out": {
+      "type": "boolean",
+      "description": "Whether this task is held out from benchmark improvement loops."
+    },
+    "reproducible_setup": {
+      "type": "string",
+      "description": "One-line shell command that prepares the task environment for evaluation."
+    },
+    "eval_criteria": {
+      "type": "object",
+      "description": "Evaluator rubric used by the arena to grade candidate outputs on this task.",
+      "additionalProperties": false,
+      "properties": {
+        "test_pass_rate": {
+          "type": "string",
+          "description": "Definition of the test-pass-rate metric for this task."
+        },
+        "regression_risk": {
+          "type": "string",
+          "description": "Definition of the regression-risk metric for this task."
+        },
+        "code_quality_rubric": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Code-quality rubric lines used by reviewers."
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this arena task was created."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for an arena-task record."
+    }
+  },
+  "examples": [
+    {
+      "id": "at_fix_small_bug_001",
+      "domain_id": "dom_coding_agent_v1",
+      "name": "Fix small bug in string reverse",
+      "prompt": "Repair the off-by-one in `reverse_words` so it handles single-word inputs.",
+      "difficulty": "easy",
+      "tags": ["bugfix"],
+      "is_held_out": true,
+      "created_at": "2026-03-10T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "$id": "https://bench-arena.dev/schemas/improver.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Improver",
+  "description": "The system that consumes a benchmark to improve a candidate system.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "name"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for the improver."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "prompt_optimizer",
+        "agent_scaffold_optimizer",
+        "fine_tuning_pipeline",
+        "program_optimizer",
+        "search_loop",
+        "human_developer",
+        "autoresearch_layer"
+      ],
+      "description": "What kind of improvement strategy this improver implements."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Long-form description of the improver."
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "amount"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["tokens", "wall_clock_seconds", "compute_usd", "iterations"],
+          "description": "Resource dimension the budget caps."
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum amount of the budgeted resource."
+        }
+      },
+      "description": "Default improvement budget for this improver."
+    },
+    "config_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI of an external configuration blob for this improver."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for an improver record."
+    }
+  },
+  "examples": [
+    {
+      "id": "imp_autoresearch_layer_v1",
+      "kind": "autoresearch_layer",
+      "name": "Autoresearch Layer v1",
+      "description": "Bounded research loop that proposes changes and tests them against a benchmark.",
+      "budget": {
+        "kind": "iterations",
+        "amount": 50
+      }
+    }
+  ]
+}

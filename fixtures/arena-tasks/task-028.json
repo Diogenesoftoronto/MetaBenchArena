@@ -1,0 +1,24 @@
+{
+  "id": "at_refactor_028",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Convert class to free functions",
+  "prompt": "In src/geom/vector.py, `Vec3` is a class with only `add`, `sub`, `dot`, `cross`, and `length` methods and no per-instance state beyond 3 floats. Convert to free functions `vec3_add`, `vec3_sub`, etc., that take and return 3-tuples. Provide a thin `Vec3` wrapper class for backward compatibility. All existing tests pass unchanged.",
+  "context_uri": "https://bench-arena.dev/contexts/at_refactor_028",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_refactor_028",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_refactor_028/",
+  "difficulty": "medium",
+  "tags": ["refactor-no-behavior-change", "python", "oop"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/vec3-fixture && cd vec3-fixture && pytest -q tests/ && git stash && pytest -q tests/ && git stash pop",
+  "eval_criteria": {
+    "test_pass_rate": "pre-patch == post-patch pass fraction",
+    "regression_risk": "diff in pass set (0 ideal)",
+    "code_quality_rubric": [
+      "Vec3 wrapper delegates to free fns",
+      "free fns return tuple, not Vec3",
+      "free fns are pure (no side effects)",
+      "no numeric precision regression"
+    ]
+  }
+}

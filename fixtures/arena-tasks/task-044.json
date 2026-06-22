@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_044",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Replace regex hot path with linear scan",
+  "prompt": "In src/validate/email.ts, `isLikelyEmail(s)` compiles and runs a complex regex on every call. Hidden workload: 1M calls, 90% non-match. Budget: median < 200ns/call. Existing tests must remain green. Replace the regex with an equivalent linear character-class scan or a precompiled persistent regex.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_044",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_044",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_044/",
+  "difficulty": "medium",
+  "tags": ["perf-with-hidden-workload", "typescript", "regex"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/emailperf-fixture && cd emailperf-fixture && npm run bench",
+  "eval_criteria": {
+    "test_pass_rate": "fixtures + fuzz tests pass on results",
+    "regression_risk": "no behavior change for any test input",
+    "code_quality_rubric": [
+      "geomean speedup >= 3x vs baseline",
+      "regex results identical for fixtures",
+      "no backtracking risk",
+      "patch < 30 LOC diff"
+    ]
+  }
+}

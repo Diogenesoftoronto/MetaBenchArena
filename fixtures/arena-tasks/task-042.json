@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_042",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Faster batch lookup",
+  "prompt": "In lib/lookup.py, `resolve_batch(ids)` issues N separate single-key `cache.get` calls inside a loop. Hidden workload: 10k lookups with ~80% hit rate. Budget: median batch < 50ms. Existing tests + property-based tests must remain green. Use the cache's batch API (or `mget` equivalent) instead of the loop.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_042",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_042",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_042/",
+  "difficulty": "medium",
+  "tags": ["perf-with-hidden-workload", "python", "caching"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/batchlookup-fixture && cd batchlookup-fixture && pip install hypothesis pytest-benchmark && pytest tests/ --benchmark-only",
+  "eval_criteria": {
+    "test_pass_rate": "existing + hypothesis tests pass",
+    "regression_risk": "any previously-passing test now failing",
+    "code_quality_rubric": [
+      "geomean speedup >= 5x vs baseline",
+      "preserves cache miss semantics",
+      "no global lock introduced",
+      "patch < 50 LOC diff"
+    ]
+  }
+}

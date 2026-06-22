@@ -1,0 +1,18 @@
+# Cargo configuration for the Bench Arena workspace.
+#
+# This file lives next to Cargo.toml because cargo expects workspace-wide
+# environment overrides here, not inside Cargo.toml itself. The flags below
+# force every linker invocation to use the system dynamic loader at
+# /lib64/ld-linux-x86-64.so.2.
+#
+# This is a workaround for a host where `cc` embeds an older ld-linux
+# interpreter in build-script binaries that lacks `libgcc_s.so.1`, breaking
+# the linker step that rustc runs. On systems where the system loader is
+# already correct, the rustflag is harmless because rustc only honors
+# `-dynamic-linker` when actually linking.
+[build]
+rustflags = ["-Clink-arg=-Wl,--dynamic-linker=/lib64/ld-linux-x86-64.so.2"]
+
+[env]
+RUSTFLAGS = "-Clink-arg=-Wl,--dynamic-linker=/lib64/ld-linux-x86-64.so.2"
+CARGO_BUILD_RUSTFLAGS = "-Clink-arg=-Wl,--dynamic-linker=/lib64/ld-linux-x86-64.so.2"

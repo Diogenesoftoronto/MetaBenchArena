@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_014",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add structured logger",
+  "prompt": "In src/log.js, add an exported `createLogger(namespace)` that returns an object with `info`, `warn`, `error` methods emitting JSON lines to stdout when `process.env.LOG_FORMAT === 'json'`, otherwise human-readable text. Add tests in tests/logger.test.js using a stdout capture that assert (a) JSON shape includes timestamp, level, namespace, msg; (b) text format unchanged when env unset; (c) child loggers inherit namespace.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_014",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_014",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_014/",
+  "difficulty": "medium",
+  "tags": ["focused-feature", "javascript", "logging"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/jslogger-fixture && cd jslogger-fixture && LOG_FORMAT=json npx jest tests/logger.test.js",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. child logger test",
+    "regression_risk": "any existing logger consumer broken",
+    "code_quality_rubric": [
+      "uses console.* to avoid swalloing stdio",
+      "JSON keys in stable order",
+      "no global mutable state",
+      "tests run hermetically"
+    ]
+  }
+}

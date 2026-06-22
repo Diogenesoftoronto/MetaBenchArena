@@ -1,0 +1,24 @@
+{
+  "id": "at_refactor_021",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Extract duplicated URL parsing",
+  "prompt": "In src/http/client.py, `build_get(url, params)` and `build_post(url, body)` contain duplicated URL parsing and query-encoding logic. Extract the shared logic into a `_normalize_url(url, params)` helper and call it from both. Public signatures and behavior must be unchanged. All existing tests must pass identically before and after.",
+  "context_uri": "https://bench-arena.dev/contexts/at_refactor_021",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_refactor_021",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_refactor_021/",
+  "difficulty": "easy",
+  "tags": ["refactor-no-behavior-change", "python", "http"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/httpclient-fixture && cd httpclient-fixture && pytest -q tests/ && git stash && pytest -q tests/ && git stash pop",
+  "eval_criteria": {
+    "test_pass_rate": "pre-patch == post-patch pass fraction (1.0 ideal)",
+    "regression_risk": "diff in pass set before vs after (0 ideal)",
+    "code_quality_rubric": [
+      "no public API change",
+      "helper is private (_-prefixed)",
+      "diff is minimal (no drive-by edits)",
+      "no new dependencies introduced"
+    ]
+  }
+}

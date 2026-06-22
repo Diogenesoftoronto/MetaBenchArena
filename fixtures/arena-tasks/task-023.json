@@ -1,0 +1,24 @@
+{
+  "id": "at_refactor_023",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Replace callbacks with iterators",
+  "prompt": "In lib/async/walk.js, `walkTree(root, visit)` invokes `visit(node)` synchronously for every node. Refactor to expose an async iterator `walkTreeIter(root)` that yields the same sequence. Keep `walkTree` as a thin wrapper that consumes the iterator and calls `visit`. Public API and existing tests unchanged.",
+  "context_uri": "https://bench-arena.dev/contexts/at_refactor_023",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_refactor_023",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_refactor_023/",
+  "difficulty": "medium",
+  "tags": ["refactor-no-behavior-change", "javascript", "iterators"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/walktree-fixture && cd walktree-fixture && npx jest && git stash && npx jest && git stash pop",
+  "eval_criteria": {
+    "test_pass_rate": "pre-patch == post-patch pass fraction",
+    "regression_risk": "diff in pass set (0 ideal)",
+    "code_quality_rubric": [
+      "walkTree API preserved exactly",
+      "iterator uses Symbol.asyncIterator",
+      "no eager materialization to array",
+      "test coverage not reduced"
+    ]
+  }
+}

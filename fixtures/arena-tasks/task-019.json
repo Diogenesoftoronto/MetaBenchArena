@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_019",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add graceful shutdown to HTTP server",
+  "prompt": "In cmd/server/main.go, add graceful shutdown: on SIGINT or SIGTERM, stop accepting new connections, wait up to `SHUTDOWN_TIMEOUT` (default 30s) for in-flight requests, then exit. Add tests in cmd/server/main_test.go that (a) start a slow request in a goroutine, (b) send shutdown signal, (c) assert the request completes and the process exits with 0.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_019",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_019",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_019/",
+  "difficulty": "hard",
+  "tags": ["focused-feature", "go", "http-server"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/graceful-fixture && cd graceful-fixture && go test ./cmd/server/... -run TestShutdown -count=5",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. multi-run stability",
+    "regression_risk": "any non-shutdown test failing",
+    "code_quality_rubric": [
+      "uses http.Server.Shutdown",
+      "signal handler in separate goroutine",
+      "timeout context is fresh per request",
+      "test does not rely on real signals"
+    ]
+  }
+}

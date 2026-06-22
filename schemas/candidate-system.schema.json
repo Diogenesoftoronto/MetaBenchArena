@@ -1,0 +1,95 @@
+{
+  "$id": "https://bench-arena.dev/schemas/candidate-system.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CandidateSystem",
+  "description": "A frozen system (prompt, scaffold, code, etc.) produced by an improver against a benchmark.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain_id", "benchmark_id", "benchmark_version_id", "improver_id", "produced_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this candidate system."
+    },
+    "domain_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Domain the system targets."
+    },
+    "benchmark_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Benchmark that drove improvement."
+    },
+    "benchmark_version_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the BenchmarkVersion that drove improvement."
+    },
+    "improver_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Improver that produced this candidate."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "agent_scaffold",
+        "prompt",
+        "tool_policy",
+        "software_package",
+        "compiler_flags",
+        "retrieval_pipeline",
+        "ui_agent",
+        "research_workflow"
+      ],
+      "description": "What kind of system this is."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "artifact_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI where the frozen system artifact can be retrieved."
+    },
+    "improvement_score": {
+      "type": "number",
+      "description": "Score on the driving benchmark at the point the system was frozen."
+    },
+    "cost": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Money",
+      "description": "Compute cost incurred producing this candidate."
+    },
+    "produced_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this candidate system was frozen."
+    },
+    "frozen": {
+      "type": "boolean",
+      "description": "Whether the candidate is frozen and ready for arena evaluation."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension point for system-specific metadata."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a candidate-system record."
+    }
+  },
+  "examples": [
+    {
+      "id": "cs_unit_test_heavy_autoresearch_v1",
+      "domain_id": "dom_coding_agent_v1",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_0",
+      "improver_id": "imp_autoresearch_layer_v1",
+      "kind": "agent_scaffold",
+      "name": "Unit-Test-Heavy Autoresearch Scaffold",
+      "artifact_uri": "https://artifacts.example.com/cs_unit_test_heavy_autoresearch_v1.tar.gz",
+      "improvement_score": 0.74,
+      "produced_at": "2026-03-01T00:00:00Z",
+      "frozen": true
+    }
+  ]
+}

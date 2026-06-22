@@ -1,0 +1,70 @@
+{
+  "$id": "https://bench-arena.dev/schemas/benchmark-version.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkVersion",
+  "description": "An immutable, addressable revision of a benchmark.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "benchmark_id", "version", "released_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this benchmark version."
+    },
+    "benchmark_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the parent Benchmark."
+    },
+    "version": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/SemVer",
+      "description": "Semantic version of this benchmark revision."
+    },
+    "released_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this version was published."
+    },
+    "parent_version_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the version this one derives from, if any."
+    },
+    "item_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of items in this benchmark version."
+    },
+    "item_hash_algorithm": {
+      "type": "string",
+      "enum": ["sha256", "blake3"],
+      "description": "Hash algorithm used to fingerprint items."
+    },
+    "manifest_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI for the version manifest (e.g. git tag, OCI artifact)."
+    },
+    "dataset_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI where the versioned dataset can be retrieved."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free-form changelog or notes for this version."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a benchmark-version record."
+    }
+  },
+  "examples": [
+    {
+      "id": "bmv_unit_test_heavy_v1_0_0",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "version": "1.0.0",
+      "released_at": "2026-02-15T12:00:00Z",
+      "item_count": 120,
+      "item_hash_algorithm": "sha256",
+      "dataset_uri": "https://datasets.example.com/bm_unit_test_heavy/1.0.0.jsonl"
+    }
+  ]
+}

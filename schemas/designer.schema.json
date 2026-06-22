@@ -1,0 +1,51 @@
+{
+  "$id": "https://bench-arena.dev/schemas/designer.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Designer",
+  "description": "The system (human, model, or pipeline) that creates or edits a benchmark.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "name"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for the designer."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["human", "frontier_model", "multi_agent_pipeline", "programmatic_generator", "red_team"],
+      "description": "What kind of system produced benchmarks for this designer."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Long-form description of the designer."
+    },
+    "model_id": {
+      "type": "string",
+      "description": "Underlying model identifier when the designer is model-based."
+    },
+    "contact_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "Optional contact URI for the designer (e.g. author homepage)."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a designer record."
+    }
+  },
+  "examples": [
+    {
+      "id": "des_gpt_designer_v1",
+      "kind": "frontier_model",
+      "name": "GPT Designer",
+      "description": "Frontier model prompted to author coding benchmarks from a domain card.",
+      "model_id": "openai/gpt-5"
+    }
+  ]
+}

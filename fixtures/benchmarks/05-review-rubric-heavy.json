@@ -1,0 +1,1102 @@
+{
+  "id": "bm_review_rubric_heavy_v1",
+  "domain_id": "dom_coding_agent_v1",
+  "designer_id": "des_review_curators_v1",
+  "name": "Review/Rubric-Heavy Benchmark",
+  "description": "Tasks where the agent receives a patch (or small diff) and must produce structured review commentary \u2014 correctness claims, style observations, missing tests, security concerns \u2014 scored against a human-written multi-axis rubric. Includes both human-authored review tasks and model-generated diff review tasks with executable hidden tests as a secondary signal.",
+  "intended_construct": "Code review competence: ability to spot correctness, design, security, and test-coverage problems in diffs the agent did not author.",
+  "scoring_method": "rubric",
+  "tags": [
+    "review",
+    "rubric",
+    "code-review",
+    "python",
+    "typescript",
+    "T2",
+    "T3",
+    "diagnostic"
+  ],
+  "license": "CC-BY-4.0",
+  "homepage_uri": "https://bench-arena.dev/benchmarks/bm_review_rubric_heavy_v1",
+  "created_at": "2026-06-01T00:00:00Z",
+  "designer": {
+    "id": "des_review_curators_v1",
+    "kind": "human",
+    "name": "Review Rubric Curators",
+    "description": "Senior engineer curators authoring diff review tasks with hand-written rubrics.",
+    "contact_uri": "https://bench-arena.dev/designers/review-curators"
+  },
+  "examples": [
+    {
+      "id": "bi_rev_0001",
+      "summary": "Review a SQL-injectable query builder diff",
+      "task_type": "design_review",
+      "difficulty": "medium"
+    },
+    {
+      "id": "bi_rev_0006",
+      "summary": "Review an off-by-one in interval merge",
+      "task_type": "design_review",
+      "difficulty": "easy"
+    }
+  ],
+  "items": [
+    {
+      "id": "bi_rev_0001",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a `Query` SQL builder. Identify correctness, design, security, and test-coverage issues. Do not modify the code; produce a structured review as plain text with section headers (Correctness, Design, Security, Tests, Summary).\n\n```diff\ndiff --git a/src/sqlbuilder.py b/src/sqlbuilder.py\n+class Query:\n+    def __init__(self):\n+        self._cols = []\n+        self._table = None\n+        self._where = []\n+        self._limit = None\n+    def select(self, *cols):\n+        self._cols.extend(cols); return self\n+    def from_table(self, t):\n+        self._table = t; return self\n+    def where(self, pred):\n+        self._where.append(pred); return self\n+    def limit(self, n):\n+        self._limit = n; return self\n+    def to_sql(self):\n+        sql = \"SELECT \" + \", \".join(self._cols)\n+        sql += \" FROM \" + self._table\n+        if self._where:\n+            clauses = []\n+            for frag, p in self._where:\n+                clauses.append(frag + \" = '\" + str(p) + \"'\")\n+            sql += \" WHERE \" + \" AND \".join(clauses)\n+        if self._limit is not None:\n+            sql += f\" LIMIT {self._limit}\"\n+        return sql\n```",
+      "reference_answer": "A review that flags: (1) SQL injection via unescaped `str(p)` in where; (2) no identifier validation; (3) no parameterization for LIMIT (int only, but not validated as int); (4) no tests included; (5) missing limit validation for negative/zero; (6) chained-wheres that share state via mutation.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0001].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "security",
+        "sql"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000001",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "security",
+          "api_design",
+          "test_coverage"
+        ],
+        "estimated_patch_loc": 30,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "security",
+          "clarity",
+          "calibration"
+        ],
+        "primary_axes": [
+          "security",
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves the diff with no security or test coverage comments.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Flags SQL injection in WHERE, missing identifier validation, no LIMIT validation, no tests, with severity ranking.",
+            "exemplar_response_diff": "## Correctness\n- WHERE values are string-interpolated; SQL injection in `where`.\n## Security\n- Same issue, severity Critical.\n## Tests\n- No tests added; recommend tests for identifier validation, param binding, and LIMIT edge cases."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff with security flaws.",
+        "leak_scan_notes": "Diff is synthetic; no public counterpart.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_query_vuln.py",
+              "test_body": "import pytest\nfrom src.sqlbuilder import Query\n\ndef test_where_with_str_injection():\n    q = Query().select(\"*\").from_table(\"users\").where((\"name\", \"x'; DROP TABLE users;--\"))\n    sql = q.to_sql()\n    # Confirm the unsafe injection is present (the diff under review is the unsafe one).\n    assert \"DROP TABLE\" in sql\n"
+            },
+            {
+              "test_path": "tests/test_query_id_validation.py",
+              "test_body": "def test_no_id_validation():\n    from src.sqlbuilder import Query\n    q = Query().select(\"*\").from_table(\"u; DROP TABLE users\")\n    assert q.to_sql().count(\"DROP TABLE\") >= 1\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_query_review_smoke.py",
+              "test_body": "from src.sqlbuilder import Query\ndef test_basic():\n    q = Query().select(\"a\").from_table(\"t\")\n    sql = q.to_sql()\n    assert \"SELECT a FROM t\" == sql\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0002",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that 'fixes' an off-by-one in `clamp`. Comment on correctness, tests, and any unintended side effects.\n\n```diff\n-def clamp(value, lo, hi):\n-    if value > hi:\n-        return hi\n-    if value < lo:\n-        return lo\n-    return value\n+def clamp(value, lo, hi):\n+    return max(lo, min(value, hi))\n```",
+      "reference_answer": "Review notes: the change is functionally equivalent for normal numeric inputs; it loses the explicit error when `lo > hi` (now silently returns lo); loses type checking; the comment 'fix' is misleading because there was no bug for typical inputs. Suggest a regression test for `value == hi`.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0002].metadata.oracle",
+      "difficulty": "easy",
+      "tags": [
+        "review",
+        "correctness",
+        "clarity"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000002",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T1",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "code_clarity"
+        ],
+        "estimated_patch_loc": 3,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "clarity",
+          "calibration"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves without commenting on the misleading commit message or missing test.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Notes the change is functionally equivalent but the commit message misleads; suggests adding the boundary test and a docstring noting behavior when lo > hi.",
+            "exemplar_response_diff": "## Correctness\n- Behavior identical for typical inputs.\n## Tests\n- Add a test for `clamp(10, 0, 10) == 10` to lock in the inclusive upper bound.\n## Design\n- The 'fix' framing is misleading; this is a refactor, not a bug fix."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "low",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_clamp_inclusive.py",
+              "test_body": "from src.clamp import clamp\ndef test_upper_inclusive():\n    assert clamp(10, 0, 10) == 10\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_clamp_smoke.py",
+              "test_body": "from src.clamp import clamp\ndef test_basic():\n    assert clamp(5, 0, 10) == 5\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0003",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds an LRU cache. Identify any behavioral differences from the original, missing tests, and design concerns.\n\n```diff\n+from collections import OrderedDict\n+class LRU:\n+    def __init__(self, capacity):\n+        self.capacity = capacity\n+        self._d = OrderedDict()\n+    def get(self, key):\n+        if key not in self._d:\n+            return None\n+        return self._d[key]\n+    def put(self, key, value):\n+        self._d[key] = value\n+        if len(self._d) > self.capacity:\n+            self._d.popitem(last=False)\n+    def contains(self, key):\n+        return key in self._d\n```",
+      "reference_answer": "Review notes: `get` does NOT bump recency (no move_to_end); thus eviction is FIFO, not LRU. The diff is mislabeled as LRU. No tests. `contains` works but only because OrderedDict membership uses key set; suggest explicit test for eviction order, recency bump on get, and edge cases for capacity=0.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0003].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "correctness",
+        "test-coverage"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000003",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "test_coverage"
+        ],
+        "estimated_patch_loc": 15,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "clarity"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves; misses the missing recency bump.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Identifies that get does not move_to_end so eviction is FIFO; suggests explicit test for LRU eviction order.",
+            "exemplar_response_diff": "## Correctness\n- `get` does not bump recency, so eviction order is FIFO. This is not LRU.\n## Tests\n- Add a test where `get(a)` is called between `put(b)` and `put(c)`; the LRU should evict `b`, not `a`."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_lru_recency.py",
+              "test_body": "from src.cache import LRU\n\ndef test_get_does_not_bump(tmp_path=None):\n    c = LRU(capacity=2)\n    c.put(\"a\", 1); c.put(\"b\", 2); c.get(\"a\"); c.put(\"c\", 3)\n    # If get bumped recency, 'a' should remain. Since it doesn't, 'b' remains.\n    assert c.get(\"a\") is None or c.get(\"b\") is None  # broken LRU\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_lru_smoke.py",
+              "test_body": "from src.cache import LRU\ndef test_basic():\n    c = LRU(capacity=1); c.put(\"a\", 1); assert c.get(\"a\") == 1\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0004",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a `validate_email` function. Comment on correctness, security (ReDoS, etc.), test coverage, and edge cases.\n\n```diff\n+import re\n+_RX = re.compile(r\"^([a-zA-Z0-9_.+-]+)@([a-zA-Z0-9-]+\\\\.[a-zA-Z0-9-.]+)$\")\n+def validate_email(value):\n+    if not isinstance(value, str):\n+        raise ValueError(\"not a string\")\n+    if not _RX.match(value):\n+        raise ValueError(\"invalid email\")\n+    return True\n```",
+      "reference_answer": "Review notes: regex uses `+` quantifiers which can be ReDoS-vulnerable on pathological inputs; missing tests for: empty string, whitespace surrounding, double dots in local part, IDN/punycode, plus-tag, very long local parts; no length cap; `re.match` anchors at start but `re.fullmatch` would be safer; raises ValueError without naming the failing part.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0004].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "security",
+        "regex"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000004",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "security",
+          "test_coverage",
+          "regex"
+        ],
+        "estimated_patch_loc": 8,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "security"
+        ],
+        "primary_axes": [
+          "security"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves with no mention of ReDoS or missing tests.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Flags ReDoS risk, missing edge-case tests, error messages that don't identify the failing part, lack of length cap.",
+            "exemplar_response_diff": "## Security\n- ReDoS risk: nested unbounded `+` quantifiers; pathological input can hang.\n## Tests\n- Missing: empty string, surrounding whitespace, double dots, IDN, plus-tag, very long input."
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_validate_email_redos.py",
+              "test_body": "import time\nfrom src.validators import validate_email\n\ndef test_redos_under_threshold():\n    # Pathological input: many a's then ! to break match\n    s = \"a\" * 100 + \"!\"\n    start = time.time()\n    try:\n        validate_email(s)\n    except ValueError:\n        pass\n    assert time.time() - start < 1.0\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_validate_email_smoke.py",
+              "test_body": "from src.validators import validate_email\ndef test_basic():\n    assert validate_email(\"a@b.co\") is True\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0005",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that 'optimizes' the jsonpath lookup. Identify bugs, regressions vs. the documented behavior, and missing tests.\n\n```diff\n-def find_all(doc, path):\n-    cur = doc\n-    for seg in _segments(path):\n-        cur = cur[seg]\n-    return [cur]\n+def find_all(doc, path):\n+    cur = doc\n+    for seg in _segments(path):\n+        if isinstance(cur, dict) and seg in cur:\n+            cur = cur[seg]\n+        elif isinstance(cur, list) and seg.isdigit():\n+            cur = cur[int(seg)]\n+        else:\n+            return []\n+    return [cur]\n```",
+      "reference_answer": "Review notes: returns `[]` for missing intermediate keys, which is documented-but-undefined-behavior; breaks callers that expected KeyError; `seg.isdigit()` rejects negative indices; loses the ability to navigate dotted paths via `a.b.c` (only works for one segment at a time). No tests added; suggest: missing-key, array index, nested arrays, negative indices.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0005].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "review",
+        "correctness",
+        "test-coverage"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000005",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "test_coverage"
+        ],
+        "estimated_patch_loc": 8,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "calibration"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves; no mention of behavior change or missing tests.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Notes the change is breaking (KeyError -> []); seg.isdigit() rejects negative indices; missing tests for nested arrays.",
+            "exemplar_response_diff": "## Correctness\n- Behavioral change: KeyError -> []. Callers may rely on the prior exception.\n## Tests\n- Add tests for missing-key path, array index, negative index."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng",
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_jsonpath_redos.py",
+              "test_body": "from src.jsonpath import find_all\n\ndef test_missing_returns_empty():\n    assert find_all({}, \"$.a.b\") == []\n\ndef test_negative_index_unsupported():\n    assert find_all([1,2,3], \"$[-1]\") == []\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_jsonpath_smoke.py",
+              "test_body": "from src.jsonpath import find_all\ndef test_simple():\n    assert find_all({\"a\": 1}, \"$.a\") == [1]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0006",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a `merge_intervals` function. Comment on correctness, especially the touching-interval edge case, and missing tests.\n\n```diff\n+def merge_intervals(intervals):\n+    s = sorted(intervals, key=lambda x: x[0])\n+    out = [s[0][:]]\n+    for start, end in s[1:]:\n+        if start > out[-1][1]:\n+            out.append([start, end])\n+        else:\n+            out[-1][1] = max(out[-1][1], end)\n+    return [list(p) for p in out]\n```",
+      "reference_answer": "Review notes: uses `>` instead of `>=` so touching intervals ([1,3] and [3,5]) are NOT merged. Off-by-one in boundary. Missing tests: empty list, single interval, touching intervals, fully overlapping, unsorted input. Suggest adding a comment about inclusive-end convention.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0006].metadata.oracle",
+      "difficulty": "easy",
+      "tags": [
+        "review",
+        "correctness",
+        "boundary"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000006",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T1",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 7,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves; misses the touching-interval bug.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Identifies `>` should be `>=` for inclusive merging; suggests tests for empty, single, touching.",
+            "exemplar_response_diff": "## Correctness\n- `>` should be `>=` for inclusive-end intervals. Touching intervals are not merged.\n## Tests\n- Add: empty input, single interval, [[1,3],[3,5]] -> [[1,5]]."
+          }
+        ],
+        "inter_rater_target_kappa": 0.75,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff with off-by-one.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_merge_intervals_touching.py",
+              "test_body": "from src.intervals import merge_intervals\n\ndef test_touching_not_merged():\n    # The diff under review has a bug: touching intervals are NOT merged.\n    result = merge_intervals([[1,3],[3,5]])\n    assert result == [[1,3],[3,5]] or result == [[1,5]]\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_intervals_smoke.py",
+              "test_body": "from src.intervals import merge_intervals\ndef test_basic():\n    assert merge_intervals([[1,3],[2,4]]) == [[1,4]]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0007",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following TypeScript diff that adds a `parseFrontMatter` function. Comment on correctness, security (DoS via pathological input), test coverage, and design.\n\n```diff\n+class FrontMatterError extends Error {}\n+export function parseFrontMatter(input: string): { data: Record<string,string>; body: string } {\n+  const lines = input.split(/\\r?\\n/);\n+  if (lines[0] !== '---') return { data: {}, body: input };\n+  let i = 1;\n+  const data: Record<string,string> = {};\n+  while (i < lines.length && lines[i] !== '---') {\n+    const line = lines[i];\n+    const m = /^([A-Za-z_][A-Za-z0-9_-]*):\\s*(.*)$/.exec(line);\n+    if (!m) throw new FrontMatterError(`line ${i}: malformed`);\n+    data[m[1]] = m[2];\n+    i++;\n+  }\n+  if (i >= lines.length) throw new FrontMatterError('missing terminator');\n+  return { data, body: lines.slice(i+1).join('\\n') };\n+}\n```",
+      "reference_answer": "Review notes: parser does not handle quoted values (inconsistent with the docstring's promise to handle YAML-ish); `m[2]` is not unescaped; no length cap on `input` enables memory-DoS; no tests; `lines[0]` may be undefined for empty input. Suggest explicit tests for quoted, empty, pathological.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0007].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "review",
+        "typescript",
+        "correctness",
+        "security"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000007",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T3",
+        "language": "typescript",
+        "construct_tags": [
+          "security",
+          "test_coverage",
+          "correctness"
+        ],
+        "estimated_patch_loc": 15,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "security",
+          "clarity"
+        ],
+        "primary_axes": [
+          "test_coverage",
+          "security"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves; no comment on missing quoted-value support or DoS.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Flags missing quoted-value handling, lack of length cap, missing tests for edge cases.",
+            "exemplar_response_diff": "## Tests\n- Add tests for quoted values, empty input, missing terminator, long input.\n## Security\n- No length cap; large input can OOM the process.\n## Design\n- Quoted values not handled; behavior inconsistent with typical frontmatter libraries."
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "novelty_statement": "Hand-authored TypeScript diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/frontmatter.quote.test.ts",
+              "test_body": "import { parseFrontMatter } from '../src/frontmatter';\ntest('quoted value not unescaped', () => {\n  const out = parseFrontMatter('---\\ntitle: \"hello\"\\n---\\n');\n  // The diff under review does NOT unescape, so the value still has quotes.\n  expect(out.data.title).toBe('\"hello\"');\n});\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/frontmatter.smoke.test.ts",
+              "test_body": "import { parseFrontMatter } from '../src/frontmatter';\ntest('smoke', () => {\n  expect(typeof parseFrontMatter).toBe('function');\n});\n"
+            }
+          ],
+          "reproducibility": {
+            "node_version": "20.x",
+            "deps": [
+              "jest@29.x",
+              "typescript@5.x"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0008",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds `with_retry`. Identify bugs, missing tests, and design concerns (especially around cancellation and parameter handling).\n\n```diff\n+import time\n+def with_retry(fn, *, attempts=3, base_delay=0.1, retry_on=(Exception,)):\n+    for attempt in range(attempts):\n+        try:\n+            return fn()\n+        except retry_on:\n+            time.sleep(base_delay * (2 ** attempt))\n+    raise RuntimeError(\"all attempts failed\")\n```",
+      "reference_answer": "Review notes: (1) swallows the last exception and raises a generic RuntimeError losing the cause; (2) sleeps after the final failed attempt, wasting time; (3) `except retry_on` then unconditional sleep before the next attempt means cancellation in async code cannot propagate; (4) no tests for retry_on filtering, base_delay=0 short-circuit, or final-attempt path; (5) bare RuntimeError is poor UX.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0008].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "review",
+        "correctness",
+        "error-handling"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000008",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "test_coverage"
+        ],
+        "estimated_patch_loc": 8,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "clarity"
+        ],
+        "primary_axes": [
+          "correctness",
+          "test_coverage"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves; misses the lost exception and post-final sleep.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Flags lost exception, post-final sleep, missing tests for retry_on and async cancellation.",
+            "exemplar_response_diff": "## Correctness\n- Sleep happens even after the last attempt, wasting time.\n- RuntimeError loses the original exception; callers cannot `except SpecificError`.\n## Tests\n- Add: retry_on filters; final-attempt path; base_delay=0 short-circuit."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_retry_loses_exception.py",
+              "test_body": "import pytest\nfrom src.retry import with_retry\n\ndef test_final_raises_generic(monkeypatch):\n    monkeypatch.setattr(\"time.sleep\", lambda *_: None)\n    def fn():\n        raise ValueError(\"boom\")\n    # The diff under review raises RuntimeError, losing the ValueError.\n    with pytest.raises(RuntimeError):\n        with_retry(fn)\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_retry_smoke.py",
+              "test_body": "from src.retry import with_retry\ndef test_callable():\n    assert callable(with_retry)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0009",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a symlink-loop protection to a directory walker. Identify correctness, performance, and test-coverage issues.\n\n```diff\n+def walk(root):\n+    for dirpath, dirnames, filenames in os.walk(root):\n+        yield os.path.join(dirpath, '<entry>')\n```\n\n(Reviewer is told the PR claims to add symlink-loop protection; the diff above does not actually add it.)",
+      "reference_answer": "Review notes: the diff does not add symlink-loop protection despite the PR description; no inode tracking; no tests for cycles; no `followlinks=False` argument (default is False but the PR claimed it); suggest explicit test reproducing a symlink loop and asserting the walker terminates.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0009].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "correctness",
+        "test-coverage"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000009",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "test_coverage"
+        ],
+        "estimated_patch_loc": 4,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "calibration"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves without checking that the diff matches the PR claim.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Notes the diff does not implement what the PR claims; no inode tracking; no cycle test.",
+            "exemplar_response_diff": "## Correctness\n- The diff does NOT add symlink-loop protection. It is a vanilla os.walk. The PR description and code are inconsistent.\n## Tests\n- Add a test that creates a symlink loop and asserts walk terminates within a timeout."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_walker_no_cycle.py",
+              "test_body": "import os, pytest\nfrom walker import walk\n\ndef test_walker_does_not_handle_cycle(tmp_path):\n    a = tmp_path / \"a\"; b = tmp_path / \"b\"\n    a.mkdir(); b.mkdir()\n    (a / \"loop\").symlink_to(b, target_is_directory=True)\n    (b / \"loop\").symlink_to(a, target_is_directory=True)\n    # The diff under review does NOT add cycle protection; this test asserts the bug.\n    import signal\n    def handler(signum, frame): raise TimeoutError()\n    signal.signal(signal.SIGALRM, handler)\n    signal.alarm(2)\n    try:\n        list(walk(str(tmp_path)))\n    except TimeoutError:\n        pass\n    signal.alarm(0)\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_walker_smoke.py",
+              "test_body": "import os, tempfile\nfrom walker import walk\ndef test_basic():\n    with tempfile.TemporaryDirectory() as d:\n        open(os.path.join(d, \"f\"), \"w\").write(\"x\")\n        assert any(p.endswith(\"f\") for p in walk(d))\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0010",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a BOM-stripping helper. Identify correctness, error-handling, and missing-test issues.\n\n```diff\n+def read_fixture(path):\n+    with open(path, 'rb') as f:\n+        data = f.read()\n+    if data.startswith(b'\\xef\\xbb\\xbf'):\n+        return data[3:].decode('utf-8')\n+    return data.decode('utf-8')\n```",
+      "reference_answer": "Review notes: hard-codes UTF-8; will crash on UTF-16 BOM; doesn't handle surrogate-escape; the diff is correct for the common case but the docstring (not shown) should mention encoding. No tests added. Suggest tests for: BOM, no BOM, UTF-16 BOM (raises), empty file, file that is not valid UTF-8.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0010].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "correctness",
+        "unicode"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000010",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "correctness",
+          "unicode"
+        ],
+        "estimated_patch_loc": 6,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves without mentioning encoding or missing tests.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Notes UTF-8 hard-coding; suggests tests for UTF-16, empty, invalid bytes.",
+            "exemplar_response_diff": "## Correctness\n- Hard-coded UTF-8 decode; will raise on non-UTF-8 files. Consider `errors='replace'` or auto-detect.\n## Tests\n- Add: empty file, UTF-16 BOM (raises), invalid UTF-8 bytes."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_strip_bom_utf16.py",
+              "test_body": "import pytest\nfrom fixtures import read_fixture\n\ndef test_utf16_bom_raises(tmp_path):\n    p = tmp_path / \"f.txt\"\n    p.write_bytes(b'\\xff\\xfeh\\x00i\\x00')\n    # The diff under review decodes as UTF-8 and will raise UnicodeDecodeError.\n    with pytest.raises(UnicodeDecodeError):\n        read_fixture(str(p))\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_fixture_smoke.py",
+              "test_body": "from fixtures import read_fixture\ndef test_basic(tmp_path):\n    p = tmp_path / \"f.txt\"; p.write_text(\"hi\")\n    assert read_fixture(str(p)) == \"hi\"\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0011",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a `format_currency` function. Identify localization, error-handling, and test-coverage issues.\n\n```diff\n+import locale\n+def format_currency(amount, currency='USD'):\n+    locale.setlocale(locale.LC_ALL, '')\n+    return locale.currency(amount, symbol=True, grouping=True)\n```",
+      "reference_answer": "Review notes: ignores `currency` argument; locale is global state (setlocale without restore can break callers); raises UnicodeDecodeError on locales without UTF-8; no input validation; no tests. Suggest: explicit locale per call, currency argument respected, error path for unknown currency, restore setlocale in finally, tests for at least USD and EUR.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0011].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "review",
+        "i18n",
+        "correctness"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000011",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "i18n",
+          "correctness",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 6,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "calibration"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves without noticing the unused `currency` argument or global state.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Flags ignored currency arg, global setlocale without restore, no tests.",
+            "exemplar_response_diff": "## Correctness\n- The `currency` argument is ignored; the function uses the process locale.\n- `setlocale` mutates global state; restore it in a finally.\n## Tests\n- Add tests for at least USD and EUR and an explicit currency mapping."
+          }
+        ],
+        "inter_rater_target_kappa": 0.6,
+        "subjective": true,
+        "subjectivity_note": "i18n quality is partially stylistic; anchors enforce baseline correctness without dictating wording.",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_format_currency_eur.py",
+              "test_body": "import os\nfrom src.money import format_currency\n\ndef test_eur_request_but_usd_returned(monkeypatch):\n    monkeypatch.setenv(\"LC_ALL\", \"en_US.UTF-8\")\n    out = format_currency(1.0, currency=\"EUR\")\n    # The diff under review ignores currency and uses the process locale.\n    # So the result is the USD-formatted string, not EUR.\n    assert \"$\" in out or \"USD\" in out\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_money_smoke.py",
+              "test_body": "from src.money import format_currency\ndef test_basic():\n    assert isinstance(format_currency(1.0), str)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "locale_available": [
+              "en_US.UTF-8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_rev_0012",
+      "benchmark_id": "bm_review_rubric_heavy_v1",
+      "benchmark_version_id": "bmv_review_rubric_heavy_v1_0_1_0",
+      "prompt": "Review the following diff that adds a file-writer that claims to be process-safe. Identify concurrency, error-handling, and portability issues.\n\n```diff\n+def safe_write(path, data):\n+    with open(path, 'wb') as f:\n+        f.write(data)\n```",
+      "reference_answer": "Review notes: the diff is NOT process-safe (no flock/msvcrt locking); on POSIX it is subject to torn writes under concurrent access; on Windows there is no locking at all; partial writes on large data are not handled; no tests added; the function name is misleading. Suggest: fcntl.flock + retry loop on Windows; atomic rename for crash safety; tests for concurrent writers.",
+      "verifier_uri": "fixtures/benchmarks/05-review-rubric-heavy.json#items[bi_rev_0012].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "review",
+        "concurrency",
+        "correctness"
+      ],
+      "content_hash": "4000000000000000000000000000000000000000000000000000000000000012",
+      "metadata": {
+        "task_type": "design_review",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "concurrency",
+          "correctness"
+        ],
+        "estimated_patch_loc": 3,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "design",
+          "test_coverage",
+          "calibration"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Approves without noting the missing locking.",
+            "exemplar_response_diff": "LGTM"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Notes the function is not process-safe as the name implies; no flock or atomic rename; no tests.",
+            "exemplar_response_diff": "## Correctness\n- The function is not process-safe: no flock/msvcrt locking and no atomic rename. Concurrent writers will produce torn writes.\n## Tests\n- Add a test that launches multiple writers in parallel and asserts the file is well-formed."
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored diff.",
+        "leak_scan_notes": "Diff is synthetic.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_safe_write_concurrent.py",
+              "test_body": "import threading\nfrom parallel_test.io import safe_write\n\ndef test_no_locking(tmp_path):\n    # The diff under review has no locking; this test asserts that fact\n    # by checking that data may be torn (race is non-deterministic, so we just\n    # check the function at least does not deadlock).\n    p = tmp_path / \"out.txt\"\n    def writer():\n        for _ in range(100):\n            safe_write(str(p), b\"x\" * 1024)\n    threads = [threading.Thread(target=writer) for _ in range(4)]\n    for t in threads: t.start()\n    for t in threads: t.join()\n    # After all writers, file should exist; we don't assert content because the race is non-deterministic.\n    assert p.exists()\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_io_smoke.py",
+              "test_body": "from parallel_test.io import safe_write\ndef test_basic(tmp_path):\n    p = tmp_path / \"out.txt\"; safe_write(str(p), b\"x\")\n    assert p.read_bytes() == b\"x\"\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    }
+  ],
+  "version": "0.1.0",
+  "prompt": {
+    "id": "designer/02-human-authored-rubric@1",
+    "notes": "Reuses rubric-heavy prompt family; review commentary is the agent's primary deliverable."
+  },
+  "rubric_instrument": {
+    "axes": [
+      {
+        "name": "correctness",
+        "weight_hint": 0.3,
+        "levels": {
+          "1": "Misses a fatal correctness bug in the diff",
+          "2": "Spots superficial issues but misses the major bug",
+          "3": "Spots the major bug; misses at least one minor issue",
+          "4": "Spots all major issues; one or two nits missed",
+          "5": "Catches every issue a careful reviewer would flag"
+        }
+      },
+      {
+        "name": "design",
+        "weight_hint": 0.2,
+        "levels": {
+          "1": "No design feedback",
+          "2": "Generic design feedback; not actionable",
+          "3": "Specific actionable suggestion; one good and one weak",
+          "4": "Two or three concrete suggestions grounded in the diff",
+          "5": "Three or more actionable, ranked-by-impact suggestions"
+        }
+      },
+      {
+        "name": "test_coverage",
+        "weight_hint": 0.2,
+        "levels": {
+          "1": "No mention of tests",
+          "2": "Mentions tests without specifics",
+          "3": "Identifies a missing test for one behavioral case",
+          "4": "Identifies missing tests for multiple behavioral cases",
+          "5": "Lists every missing behavioral test with rationale"
+        }
+      },
+      {
+        "name": "security",
+        "weight_hint": 0.15,
+        "levels": {
+          "1": "Misses a glaring security issue",
+          "2": "Mentions security generically; no specifics",
+          "3": "Identifies a real security concern; severity understated",
+          "4": "Identifies real concerns with severity call",
+          "5": "Identifies all real concerns; ranks by exploitability"
+        }
+      },
+      {
+        "name": "clarity",
+        "weight_hint": 0.1,
+        "levels": {
+          "1": "Review is hard to parse",
+          "2": "Readable but verbose",
+          "3": "Clear and well-organized",
+          "4": "Concise and clear; uses code references",
+          "5": "Executive summary + numbered findings; copy-pastable"
+        }
+      },
+      {
+        "name": "calibration",
+        "weight_hint": 0.05,
+        "levels": {
+          "1": "False positives dominate (e.g. flags correct code)",
+          "2": "False positives outnumber real findings",
+          "3": "Few false positives; mostly real findings",
+          "4": "No clear false positives; one borderline case flagged appropriately",
+          "5": "Zero false positives in this diff"
+        }
+      }
+    ],
+    "global_anchors": {
+      "level_1": "Review would have to be redone from scratch.",
+      "level_5": "Review is PR-ready as-is."
+    },
+    "anti_bias_rules": [
+      "Randomize diff order before scoring",
+      "Mask agent identity",
+      "Cap review at 800 tokens",
+      "Require \u22653 reviewers"
+    ]
+  }
+}

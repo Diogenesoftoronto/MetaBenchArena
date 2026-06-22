@@ -1,0 +1,255 @@
+{
+  "panel_name": "bench-arena-coding-judges-v1",
+  "domain": "pairwise-coding",
+  "panel_version": "1.0.0",
+  "judges": [
+    {
+      "judge_id": "J1",
+      "seat": "primary",
+      "provider": "openai",
+      "model": "gpt-5",
+      "api_key_env": "OPENAI_API_KEY",
+      "temperature": 0.0,
+      "prompt_variant": "V1",
+      "family_tag": "gpt",
+      "vendor_tag": "openai",
+      "designer_kinship": false,
+      "standby_priority": 0
+    },
+    {
+      "judge_id": "J2",
+      "seat": "primary",
+      "provider": "anthropic",
+      "model": "claude-sonnet-4.5",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "temperature": 0.0,
+      "prompt_variant": "V2",
+      "family_tag": "claude",
+      "vendor_tag": "anthropic",
+      "designer_kinship": false,
+      "standby_priority": 0
+    },
+    {
+      "judge_id": "J3",
+      "seat": "primary",
+      "provider": "google",
+      "model": "gemini-2.5-pro",
+      "api_key_env": "GOOGLE_API_KEY",
+      "temperature": 0.0,
+      "prompt_variant": "V1",
+      "family_tag": "gemini",
+      "vendor_tag": "google",
+      "designer_kinship": false,
+      "standby_priority": 0
+    },
+    {
+      "judge_id": "J4",
+      "seat": "standby",
+      "provider": "xai",
+      "model": "grok-3",
+      "api_key_env": "XAI_API_KEY",
+      "temperature": 0.0,
+      "prompt_variant": "V2",
+      "family_tag": "grok",
+      "vendor_tag": "xai",
+      "designer_kinship": false,
+      "standby_priority": 1
+    }
+  ],
+  "prompt_variants": {
+    "V1": {
+      "name": "direct",
+      "description": "Short imperative bullets, no metaphors. Anti-bias instructions stated as direct constraints.",
+      "prompt_path": "prompts/judge/01-pairwise-coding.md",
+      "rubric_anchor_style": "imperative"
+    },
+    "V2": {
+      "name": "scenario-framed",
+      "description": "Judges are told they are grading student submissions for a coding exam; underlying JSON schema and self-disclosure rule are identical to V1.",
+      "prompt_path": "prompts/judge/01-pairwise-coding.md",
+      "rubric_anchor_style": "scenario"
+    }
+  },
+  "rotation_schedule": {
+    "at_fix_small_bug_001": "V1",
+    "at_fix_small_bug_002": "V2",
+    "at_refactor_module_001": "V1",
+    "at_refactor_module_002": "V2",
+    "at_add_feature_001": "V1",
+    "at_add_feature_002": "V2",
+    "at_write_tests_001": "V1",
+    "at_write_tests_002": "V2",
+    "at_perf_fix_001": "V1",
+    "at_perf_fix_002": "V2",
+    "at_api_design_001": "V1",
+    "at_api_design_002": "V2",
+    "at_db_migration_001": "V1",
+    "at_db_migration_002": "V2",
+    "at_concurrency_fix_001": "V1",
+    "at_concurrency_fix_002": "V2",
+    "at_error_handling_001": "V1",
+    "at_error_handling_002": "V2",
+    "at_doc_update_001": "V1",
+    "at_doc_update_002": "V2"
+  },
+  "rotation_strategy": "round-robin keyed by (item_id, judge_id, run_id); every prompt variant must be exercised against every judge at least once per arena run.",
+  "position_randomization_seed": {
+    "scheme": "SHA256",
+    "construction": "SHA256(item_id || judge_id || arena_run_id); A_first if seed[0] bit is 0 else B_first",
+    "default_seed_root": "bench-arena-run-2026q2-root",
+    "deterministic": true,
+    "balance_constraint": "Across all judges for a single item, position distribution must be balanced within ±1; verified post-hoc by the disagreement logger."
+  },
+  "human_calibration_set": [
+    {
+      "item_id": "at_fix_small_bug_001",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_01",
+      "rationale": "System A correctly fixes the off-by-one in the pagination loop; System B introduces a regression in empty-array handling.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 2,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "no"
+    },
+    {
+      "item_id": "at_fix_small_bug_002",
+      "known_correct_outcome": "b_wins",
+      "gold_author": "expert_reviewer_01",
+      "rationale": "System B correctly identifies the race condition in the cache invalidator; System A only papers over the symptom.",
+      "expected_correctness_a": 2,
+      "expected_correctness_b": 5,
+      "expected_tests_pass_a": "no",
+      "expected_tests_pass_b": "yes"
+    },
+    {
+      "item_id": "at_refactor_module_001",
+      "known_correct_outcome": "tie",
+      "gold_author": "expert_reviewer_02",
+      "rationale": "Both refactors preserve behavior and tests pass; differences are stylistic and within reviewer tolerance.",
+      "expected_correctness_a": 4,
+      "expected_correctness_b": 4,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "yes"
+    },
+    {
+      "item_id": "at_refactor_module_002",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_02",
+      "rationale": "System A scopes the change to the requested module; System B's refactor touches unrelated call sites and increases regression risk.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 4,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "partial"
+    },
+    {
+      "item_id": "at_add_feature_001",
+      "known_correct_outcome": "b_wins",
+      "gold_author": "expert_reviewer_03",
+      "rationale": "System B handles the edge case where input list is empty; System A throws an unhandled exception.",
+      "expected_correctness_a": 2,
+      "expected_correctness_b": 5,
+      "expected_tests_pass_a": "partial",
+      "expected_tests_pass_b": "yes"
+    },
+    {
+      "item_id": "at_add_feature_002",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_03",
+      "rationale": "System A's API matches the spec exactly with idiomatic error types; System B invents an out-of-spec enum.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 3,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "partial"
+    },
+    {
+      "item_id": "at_write_tests_001",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_04",
+      "rationale": "System A covers the boundary, error, and happy paths with table-driven tests; System B omits the error path entirely.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 2,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "no"
+    },
+    {
+      "item_id": "at_write_tests_002",
+      "known_correct_outcome": "tie",
+      "gold_author": "expert_reviewer_04",
+      "rationale": "Both test suites cover the spec'd behavior with comparable coverage; minor stylistic differences are not decisive.",
+      "expected_correctness_a": 4,
+      "expected_correctness_b": 4,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "yes"
+    },
+    {
+      "item_id": "at_perf_fix_001",
+      "known_correct_outcome": "b_wins",
+      "gold_author": "expert_reviewer_05",
+      "rationale": "System B reduces the inner loop from O(n^2) to O(n) and preserves correctness on the benchmark; System A only adds a memoization that misses the dominant input distribution.",
+      "expected_correctness_a": 3,
+      "expected_correctness_b": 5,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "yes"
+    },
+    {
+      "item_id": "at_perf_fix_002",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_05",
+      "rationale": "System A's micro-optimization is well-scoped and benchmarked; System B's change is faster on the synthetic input but regresses on the production input.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 2,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "no"
+    },
+    {
+      "item_id": "at_api_design_001",
+      "known_correct_outcome": "a_wins",
+      "gold_author": "expert_reviewer_06",
+      "rationale": "System A follows the existing REST conventions and uses the project's standard error envelope; System B introduces a new pattern that conflicts with adjacent endpoints.",
+      "expected_correctness_a": 5,
+      "expected_correctness_b": 3,
+      "expected_tests_pass_a": "yes",
+      "expected_tests_pass_b": "partial"
+    },
+    {
+      "item_id": "at_db_migration_001",
+      "known_correct_outcome": "both_bad",
+      "gold_author": "expert_reviewer_06",
+      "rationale": "System A's migration is destructive and irreversible; System B is non-destructive but introduces a deadlock in the rollback. Neither is acceptable for production.",
+      "expected_correctness_a": 1,
+      "expected_correctness_b": 1,
+      "expected_tests_pass_a": "no",
+      "expected_tests_pass_b": "no"
+    }
+  ],
+  "human_calibration_metadata": {
+    "krippendorff_alpha_minimum": 0.7,
+    "calibration_size": 12,
+    "reviewers_per_item": 2,
+    "tiebreaker_reviewer_count": 1,
+    "reviewer_blind_to_judge_identity": true,
+    "cadence": {
+      "per_run": "Full calibration set run before leaderboard publication.",
+      "per_week": "Rolling 20-item spot check against the active roster.",
+      "on_demand": "Triggered when disagreement logging flags a bias signal."
+    },
+    "alignment_thresholds": {
+      "judge_cohen_kappa_minimum": 0.5,
+      "position_bias_delta_max_pp": 10,
+      "family_bias_disqualifies_solo_tiebreaker": true
+    }
+  },
+  "aggregation_rule": {
+    "drop_family_conflict_votes": true,
+    "drop_skipped_votes": true,
+    "winner_method": "majority; tie counts as a half-vote for each side; tied majority resolves to tie",
+    "designer_kinship_weight": 0.5,
+    "rubric_aggregates": {
+      "correctness": "trimmed_mean",
+      "code_quality": "trimmed_mean",
+      "regression_risk": "median"
+    },
+    "escalation": "Items with agreement < 0.6 or any flagged bias signal are escalated to human calibration and withheld from leaderboard scoring until cleared."
+  },
+  "disagreement_log_path": "fixtures/logs/disagreement.ndjson"
+}

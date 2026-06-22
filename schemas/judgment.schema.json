@@ -1,0 +1,99 @@
+{
+  "$id": "https://bench-arena.dev/schemas/judgment.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Judgment",
+  "description": "A comparison decision between two candidate-system responses on a single arena task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "arena_task_id", "response_a_id", "response_b_id", "judge_kind", "outcome", "decided_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this judgment."
+    },
+    "arena_task_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the ArenaTask judged."
+    },
+    "response_a_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the first Response in the comparison."
+    },
+    "response_b_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the second Response in the comparison."
+    },
+    "candidate_system_a_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the CandidateSystem behind response_a."
+    },
+    "candidate_system_b_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the CandidateSystem behind response_b."
+    },
+    "judge_kind": {
+      "type": "string",
+      "enum": ["human", "expert", "llm_judge", "execution", "workload_replay"],
+      "description": "What kind of judge produced this decision."
+    },
+    "judge_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the specific judge instance (human voter, LLM panel, etc.)."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["a_wins", "b_wins", "tie", "both_bad"],
+      "description": "Which response is preferred (or that neither is acceptable)."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Judge's confidence in this decision."
+    },
+    "rubric_scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "description": "Per-criterion rubric scores, keyed by rubric dimension."
+    },
+    "reasoning": {
+      "type": "string",
+      "description": "Free-form justification or failure analysis."
+    },
+    "decided_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When the judgment was finalized."
+    },
+    "position_randomized": {
+      "type": "boolean",
+      "description": "Whether the position of A and B was randomized for the judge."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a judgment record."
+    }
+  },
+  "examples": [
+    {
+      "id": "jmt_001",
+      "arena_task_id": "at_fix_small_bug_001",
+      "response_a_id": "resp_run_001",
+      "response_b_id": "resp_run_002",
+      "judge_kind": "llm_judge",
+      "outcome": "a_wins",
+      "confidence": 0.83,
+      "rubric_scores": {
+        "correctness": 0.9,
+        "clarity": 0.7
+      },
+      "decided_at": "2026-03-10T13:00:00Z",
+      "position_randomized": true
+    }
+  ]
+}

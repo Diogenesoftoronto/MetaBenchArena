@@ -1,0 +1,119 @@
+{
+  "$id": "https://bench-arena.dev/schemas/benchmark.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Benchmark",
+  "description": "A benchmark is any structured evaluation signal used to drive system improvement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain_id", "name", "created_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for the benchmark family."
+    },
+    "domain_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Domain this benchmark targets."
+    },
+    "designer_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Designer that authored the benchmark."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Long-form description of the benchmark."
+    },
+    "intended_construct": {
+      "type": "string",
+      "description": "Construct this benchmark is intended to measure."
+    },
+    "scoring_method": {
+      "type": "string",
+      "enum": ["exact_match", "rubric", "llm_judge", "execution", "human_preference"],
+      "description": "How benchmark scores are computed."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString"
+      },
+      "description": "Free-form taxonomy tags."
+    },
+    "license": {
+      "type": "string",
+      "description": "SPDX-style license identifier or short license name."
+    },
+    "homepage_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "Optional landing page for the benchmark."
+    },
+    "repository_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "Optional source repository URI."
+    },
+    "designer": {
+      "type": "object",
+      "description": "Inline designer record.",
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString" },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "description": { "type": "string" },
+        "model_id": { "type": "string" },
+        "contact_uri": { "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri" }
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "description": "Inline prompt template used by the designer.",
+      "additionalProperties": true
+    },
+    "version": {
+      "type": "string",
+      "description": "Semantic version of this benchmark release."
+    },
+    "rubric_instrument": {
+      "type": "object",
+      "description": "Inline rubric instrument for rubric-scored benchmarks.",
+      "additionalProperties": true
+    },
+    "items": {
+      "type": "array",
+      "description": "Items in this benchmark version.",
+      "items": { "$ref": "https://bench-arena.dev/schemas/benchmark-item.schema.json" }
+    },
+    "examples": {
+      "type": "array",
+      "description": "Curated worked examples for human inspection.",
+      "items": { "type": "object", "additionalProperties": true }
+    },
+    "created_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this benchmark record was first created."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a benchmark record."
+    }
+  },
+  "examples": [
+    {
+      "id": "bm_unit_test_heavy_v1",
+      "domain_id": "dom_coding_agent_v1",
+      "name": "Unit Test Heavy Coding Benchmark",
+      "description": "Small repo fixes validated by an exhaustive unit test suite.",
+      "intended_construct": "Functional correctness on unit-testable code.",
+      "scoring_method": "execution",
+      "tags": ["code", "tests"],
+      "license": "MIT",
+      "created_at": "2026-02-01T00:00:00Z"
+    }
+  ]
+}

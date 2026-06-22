@@ -1,0 +1,18 @@
+[package]
+name = "bench-improver"
+version = "0.1.0"
+edition = "2021"
+description = "Auto-research loop that proposes, evaluates, and accepts prompt and scaffold changes against a benchmark."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+thiserror = "1"
+tracing = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"

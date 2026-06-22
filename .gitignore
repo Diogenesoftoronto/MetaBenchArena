@@ -1,0 +1,5 @@
+target/
+.crush/
+*.db
+*.db-shm
+*.db-wal

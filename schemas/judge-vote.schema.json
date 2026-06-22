@@ -1,0 +1,86 @@
+{
+  "$id": "https://bench-arena.dev/schemas/judge-vote.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JudgeVote",
+  "description": "A single LLM-judge vote comparing two candidate-system responses on an arena task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "arena_task_id", "response_a_id", "response_b_id", "judge_model_id", "outcome", "voted_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this judge vote."
+    },
+    "arena_task_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the ArenaTask voted on."
+    },
+    "response_a_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the first Response in the comparison."
+    },
+    "response_b_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the second Response in the comparison."
+    },
+    "judge_model_id": {
+      "type": "string",
+      "description": "Identifier of the LLM used as judge (e.g. openai/gpt-5)."
+    },
+    "judge_prompt_version": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/SemVer",
+      "description": "Version of the judge prompt template used."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["a_wins", "b_wins", "tie", "both_bad"],
+      "description": "Which response the judge preferred."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Model-reported confidence in the decision."
+    },
+    "logprob_outcome": {
+      "type": "number",
+      "description": "Raw log-probability the judge assigned to the chosen outcome label."
+    },
+    "reasoning": {
+      "type": "string",
+      "description": "Judge chain-of-thought or explanation."
+    },
+    "position_randomized": {
+      "type": "boolean",
+      "description": "Whether the position of A and B was randomized for this vote."
+    },
+    "cost": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Money",
+      "description": "Cost incurred to produce this judge vote."
+    },
+    "voted_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this judge vote was recorded."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a judge-vote record."
+    }
+  },
+  "examples": [
+    {
+      "id": "jv_0001",
+      "arena_task_id": "at_fix_small_bug_001",
+      "response_a_id": "resp_run_001",
+      "response_b_id": "resp_run_002",
+      "judge_model_id": "anthropic/claude-3.7-sonnet",
+      "judge_prompt_version": "1.2.0",
+      "outcome": "a_wins",
+      "confidence": 0.86,
+      "position_randomized": true,
+      "voted_at": "2026-03-10T14:05:00Z"
+    }
+  ]
+}

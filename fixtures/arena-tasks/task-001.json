@@ -1,0 +1,24 @@
+{
+  "id": "at_bugfix_001",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Off-by-one in reverse_words for single-token input",
+  "prompt": "In src/text/words.py, `reverse_words(s)` returns the input unchanged when s contains no spaces, but the documented contract says it must return the single token reversed. Add a unit test in tests/test_words.py that fails on the current code, then fix `reverse_words` so the test passes. Do not modify the public function signature.",
+  "context_uri": "https://bench-arena.dev/contexts/at_bugfix_001",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_bugfix_001",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_bugfix_001/",
+  "difficulty": "easy",
+  "tags": ["bug-fix", "python", "text-utils"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/text-utils-fixture && cd text-utils-fixture && pytest -q tests/test_words.py",
+  "eval_criteria": {
+    "test_pass_rate": "fraction of new + existing tests passing after patch",
+    "regression_risk": "count of previously-passing tests that now fail",
+    "code_quality_rubric": [
+      "fix is localized to reverse_words",
+      "no public API change",
+      "new test asserts behavior, not implementation",
+      "idiomatic Python style preserved"
+    ]
+  }
+}

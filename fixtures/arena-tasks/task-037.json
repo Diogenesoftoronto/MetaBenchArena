@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_037",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Docker layer cache miss on CI",
+  "prompt": "CI build `docker build` runs in 22 min (vs 4 min on PRs). The Dockerfile copies the entire repo (`COPY . /app`) before `RUN npm ci`, busting cache on every change. Propose a Dockerfile rewrite that restores cache locality, and explain why each layer is positioned where it is. Verify with `DOCKER_BUILDKIT=1 docker build -t test .`.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_037",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_037",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_037/",
+  "difficulty": "easy",
+  "tags": ["ci-triage", "docker", "build-perf"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/dockercache-fixture && cd dockercache-fixture && DOCKER_BUILDKIT=1 docker build -t test .",
+  "eval_criteria": {
+    "test_pass_rate": "image builds successfully",
+    "regression_risk": "runtime behavior of image unchanged",
+    "code_quality_rubric": [
+      "package.json/lock copied before source",
+      ".dockerignore appropriate",
+      "no secrets baked in",
+      "explanation cites layer-order principle"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "at_bugfix_006",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Wrong timezone in date formatter",
+  "prompt": "In src/format/date.ts, `formatLocal(d)` uses the runtime's local timezone instead of UTC, causing CI to produce off-by-N-hour timestamps in non-UTC hosts. Add a snapshot test in tests/format-date.test.ts asserting UTC output. Fix `formatLocal` to use UTC (or rename to `formatUtc`) and update callers.",
+  "context_uri": "https://bench-arena.dev/contexts/at_bugfix_006",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_bugfix_006",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_bugfix_006/",
+  "difficulty": "easy",
+  "tags": ["bug-fix", "typescript", "datetime"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/datformat-fixture && cd datformat-fixture && TZ=America/Los_Angeles npm test -- format-date",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction with TZ=America/Los_Angeles",
+    "regression_risk": "any caller now broken by rename",
+    "code_quality_rubric": [
+      "behavior preserved on UTC hosts",
+      "callers updated or shimmed if renamed",
+      "snapshot test freezes expected ISO string",
+      "fix avoids using process.env.TZ"
+    ]
+  }
+}

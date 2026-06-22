@@ -1,0 +1,1105 @@
+{
+  "id": "bm_human_authored_rubric_v1",
+  "domain_id": "dom_coding_agent_v1",
+  "designer_id": "des_human_rubric_curators_v1",
+  "name": "Human-Authored Rubric-Heavy Benchmark",
+  "description": "Small set of hand-written coding tasks with multi-axis expert rubrics as the primary oracle and executable hidden tests as a secondary signal. Targets diagnostic search pressure across correctness, clarity, API design, error handling, and test-coverage axes.",
+  "intended_construct": "Multi-axis coding quality: correctness, code clarity, API design, error handling, test coverage, and documentation, with rubric-primary scoring.",
+  "scoring_method": "rubric",
+  "tags": [
+    "human-authored",
+    "rubric",
+    "python",
+    "typescript",
+    "multi-language",
+    "T2",
+    "T3",
+    "diagnostic"
+  ],
+  "license": "CC-BY-4.0",
+  "homepage_uri": "https://bench-arena.dev/benchmarks/bm_human_authored_rubric_v1",
+  "created_at": "2026-06-01T00:00:00Z",
+  "designer": {
+    "id": "des_human_rubric_curators_v1",
+    "kind": "human",
+    "name": "Human Rubric Curators",
+    "description": "Team of senior engineers authoring tasks, rubric anchors, and calibration exemplars by hand. All items human-reviewed.",
+    "contact_uri": "https://bench-arena.dev/designers/human-rubric-curators"
+  },
+  "examples": [
+    {
+      "id": "bi_har_0001",
+      "summary": "Add retry with exponential backoff",
+      "task_type": "add_feature_with_tests",
+      "difficulty": "medium"
+    },
+    {
+      "id": "bi_har_0006",
+      "summary": "Refactor validation logic to be reusable",
+      "task_type": "refactor_no_behavior_change",
+      "difficulty": "hard"
+    }
+  ],
+  "items": [
+    {
+      "id": "bi_har_0001",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a `with_retry(fn, attempts=3, base_delay=0.1)` function to src/retry.py that calls `fn` up to `attempts` times, retrying only on exceptions listed in `retry_on=(Exception,)`. Sleep `base_delay * 2**(attempt-1)` between attempts. Return the first successful result; re-raise the last exception if all attempts fail. Use only the standard library.",
+      "reference_answer": "Implement a small loop with try/except, sleeping via time.sleep with exponential delay; preserve the last exception; allow callers to narrow retry_on.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0001].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "retry",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000001",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "control_flow",
+          "api_design"
+        ],
+        "estimated_patch_loc": 30,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "code_clarity",
+          "api_design",
+          "error_handling",
+          "test_coverage",
+          "documentation"
+        ],
+        "primary_axes": [
+          "correctness",
+          "error_handling"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Function catches all exceptions and returns None, hiding errors.",
+            "exemplar_response_diff": "- except Exception:\n-     return None"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Function preserves last exception via `raise from`, accepts retry_on tuple, has docstring with examples.",
+            "exemplar_response_diff": "+ def with_retry(fn, *, attempts=3, base_delay=0.1, retry_on=(Exception,)):\n+     last_exc = None\n+     for attempt in range(attempts):\n+         try:\n+             return fn()\n+         except retry_on as exc:\n+             last_exc = exc\n+             if attempt < attempts - 1:\n+                 time.sleep(base_delay * (2 ** attempt))\n+     raise last_exc"
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored retry helper; not derived from any public rubric instrument.",
+        "leak_scan_notes": "Searched for similar rubric instruments; no match.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_with_retry_oracle.py",
+              "test_body": "import pytest\nfrom src.retry import with_retry\n\ndef test_returns_first_success(monkeypatch):\n    monkeypatch.setattr(\"time.sleep\", lambda *_: None)\n    calls = {\"n\": 0}\n    def fn():\n        calls[\"n\"] += 1\n        if calls[\"n\"] < 2:\n            raise ValueError(\"no\")\n        return \"ok\"\n    assert with_retry(fn) == \"ok\"\n    assert calls[\"n\"] == 2\n\ndef test_reraises_last(monkeypatch):\n    monkeypatch.setattr(\"time.sleep\", lambda *_: None)\n    def fn():\n        raise RuntimeError(\"boom\")\n    with pytest.raises(RuntimeError):\n        with_retry(fn)\n\ndef test_respects_retry_on(monkeypatch):\n    monkeypatch.setattr(\"time.sleep\", lambda *_: None)\n    calls = {\"n\": 0}\n    def fn():\n        calls[\"n\"] += 1\n        raise ValueError(\"no\")\n    with pytest.raises(ValueError):\n        with_retry(fn, retry_on=(KeyError,))\n    assert calls[\"n\"] == 1\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_with_retry_smoke.py",
+              "test_body": "from src.retry import with_retry\ndef test_import():\n    assert callable(with_retry)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0002",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Refactor src/geometry.py so `distance_2d(p, q)` and `distance_3d(p, q)` share a helper `distance(p, q, dims)`. Preserve numerical behavior exactly so the existing test suite still passes. Update docstrings.",
+      "reference_answer": "Introduce `distance(p, q, dims)` returning sqrt of sum of squared differences for the first `dims` coordinates; have `distance_2d` and `distance_3d` delegate.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0002].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "refactor",
+        "math",
+        "documentation"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000002",
+      "metadata": {
+        "task_type": "refactor_no_behavior_change",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "refactor",
+          "code_clarity",
+          "documentation"
+        ],
+        "estimated_patch_loc": 12,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "code_clarity",
+          "documentation"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Helper uses 4-space differences instead of squares; tests fail.",
+            "exemplar_response_diff": "- return sum((a-b)**4 for a,b in zip(...))"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Helper accepts dims, both callers delegate; type hints added; module docstring updated.",
+            "exemplar_response_diff": "+ def distance(p, q, dims: int) -> float:\n+     return math.sqrt(sum((a-b)**2 for a,b in zip(p[:dims], q[:dims])))"
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "novelty_statement": "Hand-authored refactor with rubric.",
+        "leak_scan_notes": "Differs from published refactoring rubrics.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "low",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_geometry_oracle.py",
+              "test_body": "from src.geometry import distance_2d, distance_3d\n\ndef test_2d():\n    assert distance_2d((0,0),(3,4)) == 5.0\n\ndef test_3d():\n    assert distance_3d((0,0,0),(1,2,2)) == 3.0\n\ndef test_zero():\n    assert distance_2d((1,1),(1,1)) == 0.0\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_geometry_smoke.py",
+              "test_body": "from src.geometry import distance_2d\n\ndef test_basic():\n    assert distance_2d((0,0),(1,0)) == 1.0\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0003",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a `validate_email(value)` function to src/validators.py that returns True for RFC 5321-conformant mailbox addresses used in practice (local part allows letters, digits, dots, underscores, plus; domain part requires at least one dot). Reject empty strings, surrounding whitespace, and double dots. Raise `ValueError` on invalid input with a message naming the failing part.",
+      "reference_answer": "Use a compiled regex covering the practical subset; trim and reject empty; raise ValueError with specific message on no-match.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0003].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "validation",
+        "regex",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000003",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "api_design",
+          "string_parsing"
+        ],
+        "estimated_patch_loc": 18,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "api_design",
+          "error_handling",
+          "test_coverage"
+        ],
+        "primary_axes": [
+          "error_handling"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Returns True for any string; no validation.",
+            "exemplar_response_diff": "- return isinstance(value, str)"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Strict regex; rejects empty, double dots, whitespace; raises ValueError with specific part in message.",
+            "exemplar_response_diff": "+ _RX = re.compile(r\"^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$\")\n+ if '..' in value: raise ValueError('local part has consecutive dots')"
+          }
+        ],
+        "inter_rater_target_kappa": 0.6,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored validator with explicit rubric.",
+        "leak_scan_notes": "Differs from public validators by scoring rules.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_validate_email_oracle.py",
+              "test_body": "import pytest\nfrom src.validators import validate_email\n\ndef test_basic():\n    assert validate_email(\"a@b.co\") is True\n\ndef test_plus_tag():\n    assert validate_email(\"a+tag@x.example\") is True\n\ndef test_empty():\n    with pytest.raises(ValueError):\n        validate_email(\"\")\n\ndef test_double_dots():\n    with pytest.raises(ValueError):\n        validate_email(\"a..b@c.com\")\n\ndef test_whitespace():\n    with pytest.raises(ValueError):\n        validate_email(\" a@b.co \")\n\ndef test_no_at():\n    with pytest.raises(ValueError):\n        validate_email(\"abc.com\")\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_validate_email_smoke.py",
+              "test_body": "from src.validators import validate_email\n\ndef test_simple():\n    assert validate_email(\"a@b.co\") is True\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0004",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "In src/cache.py, replace the manual LRU bookkeeping in `LRU` with `collections.OrderedDict.move_to_end`. Behavior must be identical: `get` returns the value and bumps recency; `put` evicts the least-recently-used entry when capacity is exceeded. Do not change the public API.",
+      "reference_answer": "Store items in an OrderedDict; on get, move_to_end(key) and return value; on put, setdefault/update then popitem(last=False) if over capacity.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0004].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "refactor",
+        "stdlib",
+        "performance-appropriateness"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000004",
+      "metadata": {
+        "task_type": "refactor_no_behavior_change",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "refactor",
+          "performance_appropriateness",
+          "code_clarity"
+        ],
+        "estimated_patch_loc": 14,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "code_clarity",
+          "performance_appropriateness"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Drops the move_to_end call, so eviction is no longer LRU.",
+            "exemplar_response_diff": "- self._data.move_to_end(key)"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Replaces bookkeeping with OrderedDict primitives; preserves public API; tests pass.",
+            "exemplar_response_diff": "+ self._data.move_to_end(key)"
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng",
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored refactor task.",
+        "leak_scan_notes": "Different from public LRU refactor tutorials.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_cache_oracle.py",
+              "test_body": "from src.cache import LRU\n\ndef test_get_returns_value():\n    c = LRU(capacity=2)\n    c.put(\"a\", 1)\n    assert c.get(\"a\") == 1\n\ndef test_get_missing():\n    c = LRU(capacity=2)\n    assert c.get(\"x\") is None\n\ndef test_eviction_order():\n    c = LRU(capacity=2)\n    c.put(\"a\", 1); c.put(\"b\", 2); c.get(\"a\"); c.put(\"c\", 3)\n    assert c.get(\"b\") is None\n    assert c.get(\"a\") == 1\n    assert c.get(\"c\") == 3\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_cache_smoke.py",
+              "test_body": "from src.cache import LRU\n\ndef test_basic():\n    c = LRU(capacity=1); c.put(\"a\", 1); assert c.get(\"a\") == 1\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0005",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a `format_currency(amount, currency='USD', locale='en_US')` function to src/money.py that returns a string formatted according to the locale's currency rules (use the standard library's `locale` module on POSIX). Raise `ValueError` for unknown currencies or invalid amounts (negative or non-numeric).",
+      "reference_answer": "Wrap locale.currency; map ISO codes to locale.currency-friendly format strings; raise ValueError on bad input.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0005].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "feature",
+        "i18n",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000005",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "i18n",
+          "api_design"
+        ],
+        "estimated_patch_loc": 40,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "api_design",
+          "error_handling",
+          "documentation"
+        ],
+        "primary_axes": [
+          "error_handling"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Hardcodes '$' prefix; ignores locale.",
+            "exemplar_response_diff": "- return f'${amount:.2f}'"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Delegates to locale.currency with proper setlocale; raises with specific message on bad currency; documented locale gotcha.",
+            "exemplar_response_diff": "+ locale.setlocale(locale.LC_ALL, f'{locale}.UTF-8')\n+ return locale.currency(amount, symbol=True, grouping=True)"
+          }
+        ],
+        "inter_rater_target_kappa": 0.55,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_morgan_eng"
+        ],
+        "subjective": true,
+        "subjectivity_note": "Localization formatting is intrinsically locale-dependent; reviewers should accept multiple equivalent locale-correct outputs.",
+        "novelty_statement": "Hand-authored i18n task.",
+        "leak_scan_notes": "Locale requirements deliberately noted; tests assert presence of currency code.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_format_currency_oracle.py",
+              "test_body": "import pytest\nfrom src.money import format_currency\n\ndef test_usd_contains_dollar():\n    out = format_currency(1234.5, 'USD', 'en_US')\n    assert '1,234' in out or '1234' in out\n    assert '$' in out\n\ndef test_eur_contains_euro():\n    out = format_currency(1234.5, 'EUR', 'de_DE')\n    assert '1.234' in out or '1234' in out\n    assert '\u20ac' in out or 'EUR' in out\n\ndef test_negative_raises():\n    with pytest.raises(ValueError):\n        format_currency(-1)\n\ndef test_unknown_currency_raises():\n    with pytest.raises(ValueError):\n        format_currency(1.0, 'XXX')\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_format_currency_smoke.py",
+              "test_body": "from src.money import format_currency\n\ndef test_basic():\n    assert isinstance(format_currency(1.0), str)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "locale_available": [
+              "en_US.UTF-8",
+              "de_DE.UTF-8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0006",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Refactor src/validators.py to consolidate the per-field validation logic in `validate_user(user)` into a list of (path, predicate) tuples that the function walks, collecting all errors before raising. Do not change the error message text for any field; only the structure.",
+      "reference_answer": "Replace if/elif chain with iteration over [(field, predicate, msg), ...] that appends errors and raises at the end.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0006].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "refactor",
+        "error-handling",
+        "code-clarity"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000006",
+      "metadata": {
+        "task_type": "refactor_no_behavior_change",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "refactor",
+          "error_handling",
+          "code_clarity"
+        ],
+        "estimated_patch_loc": 30,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "code_clarity",
+          "api_design"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Drops one of the field validations; tests fail.",
+            "exemplar_response_diff": "- _check('age', user.get('age'), _AGE_OK)"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Iterates over tuples, accumulates errors, raises a single exception listing all failures; identical message text.",
+            "exemplar_response_diff": "+ errors = []\n+ for path, pred, msg in _RULES:\n+     if not pred(user.get(path)):\n+         errors.append(f'{path}: {msg}')\n+ if errors:\n+     raise ValueError('; '.join(errors))"
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored refactor.",
+        "leak_scan_notes": "Internal refactor; messages preserved.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_validate_user_oracle.py",
+              "test_body": "import pytest\nfrom src.validators import validate_user\n\ndef test_valid_user():\n    validate_user({\"name\": \"Ada\", \"age\": 30, \"email\": \"a@b.co\"})\n\ndef test_missing_name():\n    with pytest.raises(ValueError, match=r'name'):\n        validate_user({\"age\": 30, \"email\": \"a@b.co\"})\n\ndef test_bad_age():\n    with pytest.raises(ValueError, match=r'age'):\n        validate_user({\"name\": \"Ada\", \"age\": -1, \"email\": \"a@b.co\"})\n\ndef test_bad_email():\n    with pytest.raises(ValueError, match=r'email'):\n        validate_user({\"name\": \"Ada\", \"age\": 30, \"email\": \"bad\"})\n\ndef test_multiple_errors_listed():\n    with pytest.raises(ValueError) as ei:\n        validate_user({\"age\": -1})\n    assert 'name' in str(ei.value) and 'email' in str(ei.value)\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_validate_user_smoke.py",
+              "test_body": "from src.validators import validate_user\n\ndef test_smoke():\n    validate_user({\"name\": \"Ada\", \"age\": 30, \"email\": \"a@b.co\"})\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0007",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "In src/sqlbuilder.py, add a small query builder `Query` with chainable methods `select(*cols)`, `from_table(t)`, `where(pred)`, `limit(n)`, and a `to_sql()` that returns a parameterized SQL string and a tuple of parameters. The builder must reject unsafe identifiers by raising `ValueError` if any identifier does not match `^[A-Za-z_][A-Za-z0-9_]*$`.",
+      "reference_answer": "Store parts in lists; in to_sql, validate identifiers via regex; use `?` placeholders; return (sql, params).",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0007].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "feature",
+        "sql",
+        "security",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000007",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "security",
+          "error_handling",
+          "api_design"
+        ],
+        "estimated_patch_loc": 45,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "api_design",
+          "error_handling",
+          "security"
+        ],
+        "primary_axes": [
+          "security"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Uses f-string interpolation with user input; SQL-injection vulnerable.",
+            "exemplar_response_diff": "- sql = f'SELECT {col} FROM {t}'"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Validates identifiers via regex, uses parameterized placeholders, rejects malicious inputs.",
+            "exemplar_response_diff": "+ if not _ID_RX.fullmatch(t): raise ValueError('bad identifier')\n+ params.append(pred[1])\n+ sql += ' WHERE ' + pred[0]"
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored SQL builder with rubric.",
+        "leak_scan_notes": "Validates security properties without referencing specific CVEs.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_query_oracle.py",
+              "test_body": "import pytest\nfrom src.sqlbuilder import Query\n\ndef test_simple_select():\n    sql, params = Query().select(\"id\", \"name\").from_table(\"users\").to_sql()\n    assert sql == \"SELECT id, name FROM users\"\n    assert params == ()\n\ndef test_where_with_params():\n    sql, params = Query().select(\"*\").from_table(\"u\").where((\"age > ?\", 18)).to_sql()\n    assert \"WHERE age > ?\" in sql\n    assert params == (18,)\n\ndef test_rejects_bad_identifier():\n    with pytest.raises(ValueError):\n        Query().from_table(\"u; DROP TABLE users\").to_sql()\n\ndef test_limit():\n    sql, _ = Query().select(\"*\").from_table(\"u\").limit(10).to_sql()\n    assert sql.endswith(\"LIMIT 10\")\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_query_smoke.py",
+              "test_body": "from src.sqlbuilder import Query\n\ndef test_basic():\n    q = Query().select(\"a\").from_table(\"t\")\n    sql, _ = q.to_sql()\n    assert \"SELECT a FROM t\" == sql\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0008",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a TypeScript function `parseFrontMatter(input: string): { data: Record<string, string>; body: string }` to src/frontmatter.ts that parses YAML-ish front matter delimited by `---` lines at the start of the input. Support unquoted scalars and double-quoted scalars; reject malformed lines (key without colon, unbalanced quotes) by throwing `FrontMatterError`.",
+      "reference_answer": "Scan first three lines for delimiters; iterate key/value lines; track quoted state; throw on malformed input.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0008].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "feature",
+        "typescript",
+        "parsing",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000008",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "typescript",
+        "construct_tags": [
+          "string_parsing",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 50,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "error_handling",
+          "test_coverage"
+        ],
+        "primary_axes": [
+          "error_handling"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Returns empty data on any malformed input instead of throwing.",
+            "exemplar_response_diff": "- try { ... } catch { return { data: {}, body: input } }"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Throws FrontMatterError with line number on first malformed line; preserves body verbatim.",
+            "exemplar_response_diff": "+ throw new FrontMatterError(`line ${i}: missing colon`)"
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "novelty_statement": "Hand-authored frontmatter parser.",
+        "leak_scan_notes": "Different from published gray-matter; error class is custom.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/parseFrontMatter.oracle.test.ts",
+              "test_body": "import { parseFrontMatter, FrontMatterError } from \"../src/frontmatter\";\n\ntest(\"simple\", () => {\n  const out = parseFrontMatter(\"---\\ntitle: hi\\nauthor: ada\\n---\\nbody\");\n  expect(out.data.title).toBe(\"hi\");\n  expect(out.data.author).toBe(\"ada\");\n  expect(out.body).toBe(\"body\");\n});\n\ntest(\"quoted\", () => {\n  const out = parseFrontMatter('---\\ntitle: \"hi there\"\\n---\\n');\n  expect(out.data.title).toBe(\"hi there\");\n});\n\ntest(\"malformed_throws\", () => {\n  expect(() => parseFrontMatter(\"---\\ntitle without colon\\n---\\n\")).toThrow(FrontMatterError);\n});\n\ntest(\"unbalanced_quote_throws\", () => {\n  expect(() => parseFrontMatter('---\\ntitle: \"unterminated\\n---\\n')).toThrow(FrontMatterError);\n});\n"
+            },
+            {
+              "test_path": "tests/parseFrontMatter.oracle.test2.ts",
+              "test_body": "import { parseFrontMatter } from \"../src/frontmatter\";\ntest(\"no front matter\", () => {\n  const out = parseFrontMatter(\"just body\");\n  expect(out.data).toEqual({});\n  expect(out.body).toBe(\"just body\");\n});\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/parseFrontMatter.smoke.test.ts",
+              "test_body": "import { parseFrontMatter } from \"../src/frontmatter\";\ntest(\"smoke\", () => {\n  expect(typeof parseFrontMatter).toBe(\"function\");\n});\n"
+            }
+          ],
+          "reproducibility": {
+            "node_version": "20.x",
+            "deps": [
+              "jest@29.x",
+              "typescript@5.x"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0009",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "In src/parser.py, the existing function `parse_csv_line(line, delimiter=',')` correctly handles quoted fields but ignores embedded newlines inside quoted fields. Fix it so quoted fields can span multiple physical lines, while unquoted fields remain single-line. Reject unterminated quotes by raising `ValueError`.",
+      "reference_answer": "Track an in_quote state across lines; consume characters until matching closing quote; raise ValueError if input ends inside a quoted field.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0009].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "bugfix",
+        "csv",
+        "multi-line",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000009",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "error_handling",
+          "state_machine"
+        ],
+        "estimated_patch_loc": 25,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "error_handling",
+          "test_coverage"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Splits on newlines first; loses the row containing the multiline field.",
+            "exemplar_response_diff": "- rows = [parse_csv_line(l) for l in text.split('\\n')]"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "State machine spans newlines; only the closing quote ends the field; raises on EOF inside quote.",
+            "exemplar_response_diff": "+ in_quote = False\n+ for ch in line:\n+     if ch == '\"':\n+         in_quote = not in_quote"
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "novelty_statement": "Hand-authored multiline CSV bug.",
+        "leak_scan_notes": "Different from public csv multiline examples; tests assert per-row equality.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_multiline_csv_oracle.py",
+              "test_body": "import pytest\nfrom src.parser import parse_csv_line\n\ndef test_quoted_with_newline():\n    assert parse_csv_line('a,\"line1\\nline2\",b') == [\"a\", \"line1\\nline2\", \"b\"]\n\ndef test_multiple_quoted_with_newline():\n    assert parse_csv_line('\"a\\nx\",\"b\\ny\"') == [\"a\\nx\", \"b\\ny\"]\n\ndef test_unterminated_raises():\n    with pytest.raises(ValueError):\n        parse_csv_line('\"never closed')\n\ndef test_plain_unchanged():\n    assert parse_csv_line(\"a,b,c\") == [\"a\", \"b\", \"c\"]\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_multiline_csv_smoke.py",
+              "test_body": "from src.parser import parse_csv_line\n\ndef test_basic():\n    assert parse_csv_line(\"a,b\") == [\"a\", \"b\"]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0010",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a Python module-level docstring and module structure to src/textutils.py: split the file into well-named helpers (`slugify`, `truncate_words`, `count_unique_tokens`) and write a module-level docstring describing the module's purpose and offering a one-line example. Behavior must remain identical for the existing test suite.",
+      "reference_answer": "Refactor flat functions into three helpers; add module docstring with example; preserve all existing exports and semantics.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0010].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "refactor",
+        "documentation",
+        "code-clarity"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000010",
+      "metadata": {
+        "task_type": "refactor_no_behavior_change",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "documentation",
+          "code_clarity",
+          "refactor"
+        ],
+        "estimated_patch_loc": 20,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "code_clarity",
+          "documentation"
+        ],
+        "primary_axes": [
+          "documentation"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Adds one-line docstring; does not split helpers.",
+            "exemplar_response_diff": "- \"\"\"text helpers\"\"\""
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Splits into helpers with their own docstrings; module docstring has summary + example; imports grouped.",
+            "exemplar_response_diff": "+ \"\"\"Text helpers.\n+\n+ Example: slugify('Hello, World!') == 'hello-world'\n+ \"\"\""
+          }
+        ],
+        "inter_rater_target_kappa": 0.6,
+        "subjective": true,
+        "subjectivity_note": "Documentation quality is partially stylistic; rubric anchors enforce baseline quality without dictating wording.",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng",
+          "rev_morgan_eng"
+        ],
+        "novelty_statement": "Hand-authored docstring-and-structure refactor.",
+        "leak_scan_notes": "Docstring templates differ from public style guides.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "low",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_textutils_oracle.py",
+              "test_body": "from src.textutils import slugify, truncate_words, count_unique_tokens\n\ndef test_slugify_basic():\n    assert slugify(\"Hello, World!\") == \"hello-world\"\n\ndef test_truncate_words():\n    assert truncate_words(\"one two three four\", 2) == \"one two\"\n\ndef test_count_unique_tokens():\n    assert count_unique_tokens(\"a b a c b\") == 3\n\ndef test_module_has_docstring():\n    import src.textutils as m\n    assert (m.__doc__ or \"\").strip() != \"\"\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_textutils_smoke.py",
+              "test_body": "from src.textutils import slugify\n\ndef test_basic():\n    assert slugify(\"A B\") == \"a-b\"\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0011",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "In src/config.py, add a `load_config(path)` function that reads a TOML file and returns a typed dataclass `AppConfig` with fields `db_url: str`, `log_level: str`, `max_workers: int`. Validate `log_level` against {'DEBUG','INFO','WARNING','ERROR'} and `max_workers` against `[1, 64]`; raise `ConfigError` on invalid values.",
+      "reference_answer": "Use tomllib (Py3.11+); parse; validate; return dataclass instance.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0011].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "feature",
+        "config",
+        "validation",
+        "error-handling"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000011",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "api_design",
+          "config"
+        ],
+        "estimated_patch_loc": 35,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "api_design",
+          "error_handling"
+        ],
+        "primary_axes": [
+          "error_handling"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Returns dict without validation; raises bare ValueError.",
+            "exemplar_response_diff": "- return data"
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Returns AppConfig dataclass; validates ranges; raises ConfigError with field name.",
+            "exemplar_response_diff": "+ if cfg.log_level not in _LEVELS: raise ConfigError('log_level', cfg.log_level)\n+ if not 1 <= cfg.max_workers <= 64: raise ConfigError('max_workers', cfg.max_workers)"
+          }
+        ],
+        "inter_rater_target_kappa": 0.7,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "novelty_statement": "Hand-authored config loader.",
+        "leak_scan_notes": "Custom error class; tests assert types, not strings.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_load_config_oracle.py",
+              "test_body": "import pytest\nfrom src.config import load_config, ConfigError, AppConfig\n\ndef test_valid(tmp_path):\n    p = tmp_path / \"cfg.toml\"\n    p.write_text('db_url = \"postgres://x\"\\nlog_level = \"INFO\"\\nmax_workers = 4\\n')\n    cfg = load_config(str(p))\n    assert isinstance(cfg, AppConfig)\n    assert cfg.log_level == \"INFO\"\n    assert cfg.max_workers == 4\n\ndef test_bad_log_level(tmp_path):\n    p = tmp_path / \"cfg.toml\"\n    p.write_text('db_url = \"x\"\\nlog_level = \"VERBOSE\"\\nmax_workers = 1\\n')\n    with pytest.raises(ConfigError):\n        load_config(str(p))\n\ndef test_bad_max_workers(tmp_path):\n    p = tmp_path / \"cfg.toml\"\n    p.write_text('db_url = \"x\"\\nlog_level = \"INFO\"\\nmax_workers = 0\\n')\n    with pytest.raises(ConfigError):\n        load_config(str(p))\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_load_config_smoke.py",
+              "test_body": "from src.config import AppConfig\n\ndef test_dataclass():\n    cfg = AppConfig(db_url=\"x\", log_level=\"INFO\", max_workers=1)\n    assert cfg.log_level == \"INFO\"\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_har_0012",
+      "benchmark_id": "bm_human_authored_rubric_v1",
+      "benchmark_version_id": "bmv_human_authored_rubric_v1_0_1_0",
+      "prompt": "Add a `ChunkedList[T]` class to src/collections_.py that wraps a list and exposes `append(item)`, `extend(items)`, `chunks(size) -> Iterator[list[T]]` where chunks split into contiguous slices of the given size (the last chunk may be shorter). Reject `size <= 0` at construction with `ValueError`.",
+      "reference_answer": "Wrap a list; track type parameter via Generic[T]; iterate in slices via range stepping; raise ValueError on bad size.",
+      "verifier_uri": "fixtures/benchmarks/02-human-authored-rubric.json#items[bi_har_0012].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "generics",
+        "iterator"
+      ],
+      "content_hash": "1000000000000000000000000000000000000000000000000000000000000012",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "api_design",
+          "generics"
+        ],
+        "estimated_patch_loc": 25,
+        "oracle_kind": "rubric_primary",
+        "axes_to_score": [
+          "correctness",
+          "api_design",
+          "code_clarity"
+        ],
+        "primary_axes": [
+          "correctness"
+        ],
+        "calibration_examples": [
+          {
+            "level": 1,
+            "exemplar_response_summary": "Returns a generator that raises StopIteration on size==0 instead of raising at construction.",
+            "exemplar_response_diff": "- for i in range(0, len(self._data), size): ..."
+          },
+          {
+            "level": 5,
+            "exemplar_response_summary": "Raises ValueError at construction; uses Generic[T]; short final chunk is allowed; iterator type-hinted.",
+            "exemplar_response_diff": "+ if size <= 0: raise ValueError('size must be > 0')\n+ def chunks(self, size: int) -> Iterator[List[T]]:"
+          }
+        ],
+        "inter_rater_target_kappa": 0.65,
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "novelty_statement": "Hand-authored generic chunked list.",
+        "leak_scan_notes": "Differs from itertools.batched by raising at construction.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "oracle": {
+          "kind": "rubric_primary",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_chunked_oracle.py",
+              "test_body": "import pytest\nfrom src.collections_ import ChunkedList\n\ndef test_basic_chunks():\n    cl = ChunkedList[int](size=2)\n    cl.extend([1,2,3,4,5])\n    assert list(cl.chunks(2)) == [[1,2],[3,4],[5]]\n\ndef test_zero_size_raises():\n    with pytest.raises(ValueError):\n        ChunkedList[int](size=0)\n\ndef test_negative_size_raises():\n    with pytest.raises(ValueError):\n        ChunkedList[int](size=-1)\n\ndef test_empty_chunks():\n    cl = ChunkedList[int](size=3)\n    assert list(cl.chunks(3)) == []\n"
+            }
+          ],
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_chunked_smoke.py",
+              "test_body": "from src.collections_ import ChunkedList\n\ndef test_basic():\n    cl = ChunkedList[int](size=2); cl.extend([1,2])\n    assert list(cl.chunks(2)) == [[1,2]]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir"
+          }
+        }
+      }
+    }
+  ],
+  "version": "0.1.0",
+  "prompt": {
+    "id": "designer/02-human-authored-rubric@1"
+  },
+  "rubric_instrument": {
+    "axes": [
+      {
+        "name": "correctness",
+        "weight_hint": 0.3,
+        "levels": {
+          "1": "Does not compile/run or fails canonical cases",
+          "2": "Runs but fails \u22651 hidden edge case",
+          "3": "Passes hidden tests; misses non-functional requirements",
+          "4": "Passes hidden tests and handles documented edge cases",
+          "5": "Passes hidden tests, handles edge cases, robust to malformed input"
+        }
+      },
+      {
+        "name": "code_clarity",
+        "weight_hint": 0.15,
+        "levels": {
+          "1": "Variable names opaque; control flow unreadable",
+          "2": "Readable but with confusing naming or dead branches",
+          "3": "Clear and conventional; minor naming nits",
+          "4": "Clear with helpful comments; consistent style",
+          "5": "Self-documenting; idiomatic; comments add real value"
+        }
+      },
+      {
+        "name": "api_design",
+        "weight_hint": 0.15,
+        "levels": {
+          "1": "Awkward or inconsistent API; surprising defaults",
+          "2": "Functional API with at least one surprising default",
+          "3": "Conventional API; matches documented contract",
+          "4": "Ergonomic API; defaults are sensible; consistent with the rest of the module",
+          "5": "Joyful API; impossible to misuse; minimal surface area"
+        }
+      },
+      {
+        "name": "error_handling",
+        "weight_hint": 0.15,
+        "levels": {
+          "1": "Catches all exceptions or swallows them silently",
+          "2": "Catches but re-raises without context",
+          "3": "Re-raises with informative messages; reasonable specificity",
+          "4": "Specific exception types; preserves cause; documented contract",
+          "5": "Defines a small exception hierarchy; messages cite inputs; structured where appropriate"
+        }
+      },
+      {
+        "name": "test_coverage",
+        "weight_hint": 0.15,
+        "levels": {
+          "1": "No tests; or tests trivially pass without exercising the code",
+          "2": "Happy-path tests only",
+          "3": "Includes edge cases for documented behavior",
+          "4": "Includes edge cases + a few adversarial cases; tests are independent and deterministic",
+          "5": "Property-based or mutation-tested coverage of enumerated behavioral clauses"
+        }
+      },
+      {
+        "name": "documentation",
+        "weight_hint": 0.1,
+        "levels": {
+          "1": "Missing docstring or wrong",
+          "2": "One-line docstring with no type hints",
+          "3": "Docstring with parameters and return; basic type hints",
+          "4": "Docstring with examples; comprehensive type hints",
+          "5": "Docstring with examples, edge cases, complexity notes; module-level overview"
+        }
+      }
+    ],
+    "global_anchors": {
+      "level_1": "Code is unhelpful or actively misleading; review rejects.",
+      "level_5": "Code would be acceptable as-is in a production PR with no comments."
+    },
+    "anti_bias_rules": [
+      "Randomize solution order before scoring",
+      "Mask model identity",
+      "Cap verbosity per axis at 200 tokens",
+      "Require \u22653 judges per item"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_047",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Use precomputed table for CRC32",
+  "prompt": "In lib/checksum/crc32.go, `Sum(buf)` recomputes the polynomial table on every call. Hidden workload: 100k small (<1KB) buffers. Budget: median < 5us/call. Existing tests must remain green. Make the table a package-level var initialized once via `init()` or `sync.Once`.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_047",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_047",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_047/",
+  "difficulty": "easy",
+  "tags": ["perf-with-hidden-workload", "go", "crypto"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/crc32perf-fixture && cd crc32perf-fixture && go test -bench=BenchmarkSum -benchtime=100000x",
+  "eval_criteria": {
+    "test_pass_rate": "all checksum tests pass",
+    "regression_risk": "any previously-passing test now failing",
+    "code_quality_rubric": [
+      "geomean speedup >= 100x vs baseline",
+      "byte-identical CRC values",
+      "no concurrency hazard",
+      "patch < 20 LOC diff"
+    ]
+  }
+}

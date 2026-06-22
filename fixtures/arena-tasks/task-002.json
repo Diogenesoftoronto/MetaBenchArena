@@ -1,0 +1,24 @@
+{
+  "id": "at_bugfix_002",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Race condition in async cache invalidation",
+  "prompt": "In src/cache/lru.go, `Invalidate(key)` drops the entry under the wrong mutex, allowing a concurrent `Get` to observe a partially-updated value under high contention. Add a regression test in cache/lru_test.go that exercises concurrent Invalidate/Get and fails on the current code. Fix the locking so the test passes.",
+  "context_uri": "https://bench-arena.dev/contexts/at_bugfix_002",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_bugfix_002",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_bugfix_002/",
+  "difficulty": "hard",
+  "tags": ["bug-fix", "go", "concurrency"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/gocache-fixture && cd gocache-fixture && go test -race ./cache/... -run TestInvalidate",
+  "eval_criteria": {
+    "test_pass_rate": "race-detector-enabled test pass fraction",
+    "regression_risk": "count of unrelated cache tests now failing",
+    "code_quality_rubric": [
+      "lock scope minimized to critical section",
+      "no new exported API",
+      "test uses -race and high goroutine count",
+      "fix preserves LRU eviction order"
+    ]
+  }
+}

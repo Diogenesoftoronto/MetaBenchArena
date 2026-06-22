@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_020",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add feature flag system",
+  "prompt": "In lib/flags/flags.ts, add a `FlagStore` class that loads flag definitions from `flags.json`, supports bool/string/number variants, exposes typed `getBool(key)`, `getString(key)`, `getNumber(key)`, and emits a typed error on unknown keys. Add tests in tests/flags.test.ts for all three types and the unknown-key error path.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_020",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_020",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_020/",
+  "difficulty": "medium",
+  "tags": ["focused-feature", "typescript", "config"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/flags-fixture && cd flags-fixture && npm test -- flags.test.ts",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. unknown-key test",
+    "regression_risk": "any other config test failing",
+    "code_quality_rubric": [
+      "schema validated at load time",
+      "no eval or Function constructor",
+      "errors include key name and valid keys",
+      "tests cover type coercion edge cases"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_038",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Coverage threshold regression",
+  "prompt": "CI fails: `Coverage threshold for statements (90%) not met: 89.4%`. The diff is in src/payments/processor.js which added an untested error-handling branch. Write a focused test that exercises the new branch, raise coverage above the threshold, and explain in 1 sentence what was untested. Run `npm run coverage`.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_038",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_038",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_038/",
+  "difficulty": "easy",
+  "tags": ["ci-triage", "javascript", "coverage"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/coveragefix-fixture && cd coveragefix-fixture && npm install && npm run coverage",
+  "eval_criteria": {
+    "test_pass_rate": "coverage >= 90% after patch",
+    "regression_risk": "no existing test broken",
+    "code_quality_rubric": [
+      "new test covers the specific branch, not padding",
+      "no // coverage ignore added",
+      "no threshold lowered",
+      "explanation identifies the untested branch"
+    ]
+  }
+}

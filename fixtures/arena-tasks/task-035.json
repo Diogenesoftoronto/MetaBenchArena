@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_035",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Go test timeout in CI",
+  "prompt": "CI step `go test ./...` times out after 30 minutes on the `pkg/indexer` package. Locally it finishes in 4s. Diagnose the likely CI-specific cause, propose a fix that doesn't paper over the problem (no `t.Parallel()` band-aids), and explain in 2 sentences. Run `go test -timeout=60s ./pkg/indexer/... -v` to verify.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_035",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_035",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_035/",
+  "difficulty": "hard",
+  "tags": ["ci-triage", "go", "test-infra"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/indexer-fix-fixture && cd indexer-fix-fixture && go test -timeout=60s ./pkg/indexer/... -v",
+  "eval_criteria": {
+    "test_pass_rate": "test passes within 60s on CI-like environment",
+    "regression_risk": "no test logic altered",
+    "code_quality_rubric": [
+      "root cause is CI-specific, not the code",
+      "fix is in test infra or build, not source",
+      "explanation is testable (can be re-run)",
+      "no race detector disabled to pass"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_016",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add --dry-run to migrate command",
+  "prompt": "In cli/migrate.rs, add a `--dry-run` flag to the `migrate` subcommand that prints the list of migrations that would run (id, description) without applying any. Exit code 0 if all migrations would succeed; non-zero if any would fail. Add integration tests in tests/cli_migrate.rs covering (a) dry-run output, (b) no DB writes occurred, (c) non-zero exit on simulated failure.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_016",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_016",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_016/",
+  "difficulty": "medium",
+  "tags": ["focused-feature", "rust", "cli"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/rsmigrate-fixture && cd rsmigrate-fixture && cargo test --test cli_migrate",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. dry-run cases",
+    "regression_risk": "any non-migrate test failing",
+    "code_quality_rubric": [
+      "uses existing migration planner",
+      "no separate code path for apply",
+      "test asserts stdout, not stderr",
+      "respects RUST_LOG conventions"
+    ]
+  }
+}

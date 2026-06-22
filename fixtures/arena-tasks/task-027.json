@@ -1,0 +1,24 @@
+{
+  "id": "at_refactor_027",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Replace manual loops with combinators",
+  "prompt": "In src/collections/filters.ts, several functions use imperative `for` loops to filter and map arrays. Refactor them to use `Array.prototype` combinators (`filter`, `map`, `reduce`) or a small `pipe` helper. Behavior must be identical, including preserving insertion order and handling empty arrays. All existing tests pass.",
+  "context_uri": "https://bench-arena.dev/contexts/at_refactor_027",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_refactor_027",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_refactor_027/",
+  "difficulty": "easy",
+  "tags": ["refactor-no-behavior-change", "typescript", "collections"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/collections-fixture && cd collections-fixture && npm test && git stash && npm test && git stash pop",
+  "eval_criteria": {
+    "test_pass_rate": "pre-patch == post-patch pass fraction",
+    "regression_risk": "diff in pass set (0 ideal)",
+    "code_quality_rubric": [
+      "no for/while loops left in target funcs",
+      "no introduced allocation hot spots",
+      "types preserved (no any leakage)",
+      "diff strictly simplifies code"
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "$id": "https://bench-arena.dev/schemas/diagnostic.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagnostic",
+  "description": "Diagnostic report describing why a benchmark helped or failed to produce useful systems.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "benchmark_id", "produced_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this diagnostic report."
+    },
+    "benchmark_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Benchmark being diagnosed."
+    },
+    "benchmark_version_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the BenchmarkVersion being diagnosed."
+    },
+    "domain_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Domain context."
+    },
+    "scaling_fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slope": {
+          "type": "number",
+          "description": "Slope of the log-scaling fit."
+        },
+        "intercept": {
+          "type": "number",
+          "description": "Intercept of the log-scaling fit."
+        },
+        "r_squared": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "R-squared of the scaling fit."
+        },
+        "n_points": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of points used in the fit."
+        }
+      },
+      "description": "Result of fitting an observational scaling law."
+    },
+    "item_discrimination": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mean_point_biserial": {
+          "type": "number",
+          "description": "Mean item discrimination across answerers."
+        },
+        "low_discrimination_item_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "description": "Item IDs flagged as low-discrimination."
+        }
+      },
+      "description": "Per-item discrimination statistics."
+    },
+    "judge_agreement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kappa": {
+          "type": "number",
+          "description": "Cohen's or Fleiss' kappa among judges."
+        },
+        "human_judge_correlation": {
+          "type": "number",
+          "description": "Pearson correlation between human votes and judge votes."
+        }
+      },
+      "description": "Inter-judge agreement statistics."
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString"
+          },
+          "description": "Coverage dimensions reported (e.g. difficulty, language)."
+        },
+        "matrix_uri": {
+          "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+          "description": "URI of a coverage matrix artifact."
+        }
+      },
+      "description": "Coverage map of the benchmark across task dimensions."
+    },
+    "contamination_risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Estimated contamination risk in [0, 1]."
+        },
+        "evidence_uris": {
+          "type": "array",
+          "items": {
+            "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri"
+          },
+          "description": "URIs of evidence used to score contamination risk."
+        }
+      },
+      "description": "Estimated risk that benchmark items leaked into answerer training data."
+    },
+    "failure_modes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "description"],
+        "properties": {
+          "label": {
+            "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+            "description": "Short failure-mode label."
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of the failure mode."
+          },
+          "affected_item_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "description": "Item IDs affected by this failure mode."
+          }
+        }
+      },
+      "description": "Catalog of observed failure modes."
+    },
+    "produced_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this diagnostic report was generated."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a diagnostic record."
+    }
+  },
+  "examples": [
+    {
+      "id": "diag_unit_test_heavy_v1",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_0",
+      "domain_id": "dom_coding_agent_v1",
+      "scaling_fit": {
+        "slope": 0.42,
+        "intercept": -1.1,
+        "r_squared": 0.91,
+        "n_points": 6
+      },
+      "contamination_risk": {
+        "score": 0.12
+      },
+      "produced_at": "2026-03-20T00:00:00Z"
+    }
+  ]
+}

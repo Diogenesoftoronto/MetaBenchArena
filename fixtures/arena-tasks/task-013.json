@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_013",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add CSV export to reports endpoint",
+  "prompt": "In api/reports.py, add `GET /reports/export.csv` that returns the same data as `/reports` but as CSV with a `Content-Disposition: attachment` header. Add tests in tests/test_reports_csv.py asserting (a) Content-Type is text/csv, (b) header row matches field order, (c) row count matches JSON equivalent. Existing /reports JSON tests must remain green.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_013",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_013",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_013/",
+  "difficulty": "easy",
+  "tags": ["focused-feature", "python", "api"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/reports-fixture && cd reports-fixture && pytest -q tests/test_reports_csv.py tests/test_reports_json.py",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction for new + existing report tests",
+    "regression_risk": "any pre-existing JSON test failing",
+    "code_quality_rubric": [
+      "CSV uses stdlib csv module",
+      "quotes fields containing commas/newlines",
+      "reuses /reports serializer",
+      "test streams body, no full load"
+    ]
+  }
+}

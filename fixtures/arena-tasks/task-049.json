@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_049",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Cache repeated computation",
+  "prompt": "In lib/factor/factor.rb, `Factor.of(n)` re-computes the prime factorization from scratch every call. Hidden workload: 1M calls on a 100k-key working set with high repeat rate. Budget: median < 5us/call. Existing tests must remain green. Add an LRU memo of bounded size, or rewrite using a sieve-based factorization with persistent state.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_049",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_049",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_049/",
+  "difficulty": "medium",
+  "tags": ["perf-with-hidden-workload", "ruby", "memoization"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/factorperf-fixture && cd factorperf-fixture && bundle exec rspec && bundle exec ruby bench/run.rb",
+  "eval_criteria": {
+    "test_pass_rate": "rspec + property tests pass",
+    "regression_risk": "no Factor.of(n) value differs",
+    "code_quality_rubric": [
+      "geomean speedup >= 5x at high repeat rate",
+      "memory bounded",
+      "thread-safe under MRI",
+      "patch < 50 LOC diff"
+    ]
+  }
+}

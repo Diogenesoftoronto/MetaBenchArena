@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_043",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Avoid quadratic string concat",
+  "prompt": "In src/render/template.ts, `renderReport(rows)` builds the output via repeated `+=` on a string, which is O(n^2) in n. Hidden workload: 100k rows. Budget: median < 1s. Existing snapshot tests must remain green. Switch to an array push + join, or use a string builder.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_043",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_043",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_043/",
+  "difficulty": "easy",
+  "tags": ["perf-with-hidden-workload", "typescript", "strings"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/renderperf-fixture && cd renderperf-fixture && npm run bench",
+  "eval_criteria": {
+    "test_pass_rate": "snapshot tests + property tests pass",
+    "regression_risk": "any previously-passing snapshot now different",
+    "code_quality_rubric": [
+      "geomean speedup >= 100x at n=100k",
+      "byte-identical output",
+      "no behavior change at small n",
+      "patch < 20 LOC diff"
+    ]
+  }
+}

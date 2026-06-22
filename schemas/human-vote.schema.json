@@ -1,0 +1,80 @@
+{
+  "$id": "https://bench-arena.dev/schemas/human-vote.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HumanVote",
+  "description": "A single human pairwise vote comparing two candidate-system responses on an arena task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "arena_task_id", "response_a_id", "response_b_id", "voter_id", "outcome", "voted_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this human vote."
+    },
+    "arena_task_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the ArenaTask voted on."
+    },
+    "response_a_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the first Response in the comparison."
+    },
+    "response_b_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the second Response in the comparison."
+    },
+    "voter_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the human voter (de-identified)."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["a_wins", "b_wins", "tie", "both_bad"],
+      "description": "Which response the voter preferred."
+    },
+    "confidence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Likert-style self-reported confidence (1-5)."
+    },
+    "time_spent_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds the voter spent before submitting."
+    },
+    "free_text_feedback": {
+      "type": "string",
+      "description": "Optional free-text feedback from the voter."
+    },
+    "voted_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this vote was submitted."
+    },
+    "device_class": {
+      "type": "string",
+      "enum": ["desktop", "mobile", "tablet", "other"],
+      "description": "Coarse device class used to vote, for fraud heuristics."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a human-vote record."
+    }
+  },
+  "examples": [
+    {
+      "id": "hv_0001",
+      "arena_task_id": "at_fix_small_bug_001",
+      "response_a_id": "resp_run_001",
+      "response_b_id": "resp_run_002",
+      "voter_id": "voter_anon_42",
+      "outcome": "a_wins",
+      "confidence": 4,
+      "time_spent_seconds": 32.5,
+      "voted_at": "2026-03-10T14:00:00Z",
+      "device_class": "desktop"
+    }
+  ]
+}

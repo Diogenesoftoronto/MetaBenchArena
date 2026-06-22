@@ -1,0 +1,30 @@
+[package]
+name = "bench-arena"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bench Arena CLI: rank benchmarks by the downstream systems they create."
+
+[[bin]]
+name = "bench-arena"
+path = "src/main.rs"
+
+[dependencies]
+bench-schema = { path = "../bench-schema" }
+bench-scoring = { path = "../bench-scoring" }
+bench-improver = { path = "../bench-improver" }
+bench-judge = { path = "../bench-judge" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { workspace = true }
+chrono = { workspace = true }
+walkdir = "2"
+rand = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,101 @@
+{
+  "$id": "https://bench-arena.dev/schemas/metric.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Metric",
+  "description": "A single quantitative measurement computed for a benchmark, item, system, or run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "value", "computed_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this metric record."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Machine-readable metric name (e.g. downstream_win_rate)."
+    },
+    "value": {
+      "type": "number",
+      "description": "Numeric value of the metric."
+    },
+    "unit": {
+      "type": "string",
+      "description": "Optional unit label (e.g. percent, ratio, count)."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Benchmark scope, if any."
+        },
+        "benchmark_version_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Benchmark-version scope, if any."
+        },
+        "benchmark_item_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Benchmark-item scope, if any."
+        },
+        "candidate_system_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Candidate-system scope, if any."
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Run scope, if any."
+        },
+        "domain_id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Domain scope, if any."
+        }
+      },
+      "description": "What entity the metric is computed for."
+    },
+    "ci_low": {
+      "type": "number",
+      "description": "Lower bound of confidence interval."
+    },
+    "ci_high": {
+      "type": "number",
+      "description": "Upper bound of confidence interval."
+    },
+    "sample_size": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sample size the metric was computed over."
+    },
+    "computed_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this metric was computed."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension point for metric-specific metadata."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a metric record."
+    }
+  },
+  "examples": [
+    {
+      "id": "metric_downstream_wr_unit_test_heavy_v1",
+      "name": "downstream_win_rate",
+      "value": 0.62,
+      "unit": "ratio",
+      "scope": {
+        "benchmark_id": "bm_unit_test_heavy_v1"
+      },
+      "ci_low": 0.55,
+      "ci_high": 0.69,
+      "sample_size": 200,
+      "computed_at": "2026-03-15T00:00:00Z"
+    }
+  ]
+}

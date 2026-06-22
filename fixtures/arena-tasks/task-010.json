@@ -1,0 +1,24 @@
+{
+  "id": "at_bugfix_010",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Edge case in JSON schema validator",
+  "prompt": "In lib/validate/schema.js, `validateRequired(obj, field)` throws on `field === 'constructor'` because of property shadowing. Add a regression test in tests/schema.test.js for objects that contain a 'constructor' key. Fix the validator to use Object.prototype.hasOwnProperty safely (or a Map-based approach) so user keys named 'constructor' are validated normally.",
+  "context_uri": "https://bench-arena.dev/contexts/at_bugfix_010",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_bugfix_010",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_bugfix_010/",
+  "difficulty": "hard",
+  "tags": ["bug-fix", "javascript", "validation"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/jsonschema-fixture && cd jsonschema-fixture && npx jest tests/schema.test.js",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. constructor-key test",
+    "regression_risk": "any other schema test failing",
+    "code_quality_rubric": [
+      "avoids obj.hasOwnProperty directly",
+      "preserves behavior on __proto__ keys",
+      "test uses a Map-backed fixture object",
+      "fix is minimal and explained"
+    ]
+  }
+}

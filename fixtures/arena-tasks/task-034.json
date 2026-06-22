@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_034",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Migration failure on CI",
+  "prompt": "CI step `db-migrate` fails with: `psycopg2.errors.UndefinedTable: relation \"new_column_x\" does not exist`. The migration 0042_add_x.sql contains `ALTER TABLE foo ADD COLUMN x INTEGER REFERENCES new_column_x(id)`. Diagnose, write the fix migration, and explain in 1 sentence. Run `psql -f migrations/0042_add_x.sql` against a fresh DB to confirm.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_034",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_034",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_034/",
+  "difficulty": "medium",
+  "tags": ["ci-triage", "sql", "migrations"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/migfix-fixture && cd migfix-fixture && docker compose up -d db && psql -h localhost -U postgres -f migrations/0042_add_x.sql",
+  "eval_criteria": {
+    "test_pass_rate": "migration applies cleanly on fresh DB",
+    "regression_risk": "any other migration now broken",
+    "code_quality_rubric": [
+      "fix migration numbered correctly",
+      "down migration exists and is reversible",
+      "no data loss on existing DBs",
+      "explanation names the actual cause"
+    ]
+  }
+}

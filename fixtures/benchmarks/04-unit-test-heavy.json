@@ -1,0 +1,1010 @@
+{
+  "id": "bm_unit_test_heavy_v1",
+  "domain_id": "dom_coding_agent_v1",
+  "designer_id": "des_assertion_dense_v1",
+  "name": "Unit-Test-Heavy Coding Benchmark",
+  "description": "Tasks whose primary deliverable is an assertion-dense test suite for a given function or module. Scored by mutation testing (a strong implementation must fail at least one of the agent's tests when mutated) plus coverage of enumerated behavioral clauses.",
+  "intended_construct": "Test-writing competence: adversarial thinking, reading comprehension of behavior contracts, and edge-case enumeration.",
+  "scoring_method": "execution",
+  "tags": [
+    "unit-test-heavy",
+    "mutation-testing",
+    "python",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "license": "MIT",
+  "homepage_uri": "https://bench-arena.dev/benchmarks/bm_unit_test_heavy_v1",
+  "created_at": "2026-06-01T00:00:00Z",
+  "designer": {
+    "id": "des_assertion_dense_v1",
+    "kind": "human",
+    "name": "Assertion-Dense Test Designers",
+    "description": "Human-authored tasks with hand-written test specifications and mutation oracles.",
+    "contact_uri": "https://bench-arena.dev/designers/assertion-dense"
+  },
+  "examples": [
+    {
+      "id": "bi_uth_0001",
+      "summary": "Tests for normalize_whitespace",
+      "task_type": "add_feature_with_tests",
+      "difficulty": "easy"
+    },
+    {
+      "id": "bi_uth_0007",
+      "summary": "Tests for retry with exponential backoff",
+      "task_type": "add_feature_with_tests",
+      "difficulty": "hard"
+    }
+  ],
+  "items": [
+    {
+      "id": "bi_uth_0001",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write a comprehensive pytest test file for `normalize_whitespace(s)` in src/normalize.py. The function collapses runs of whitespace into single spaces and trims leading/trailing whitespace. Include tests for: empty string, only-whitespace strings, internal single spaces, runs of multiple spaces, tabs, newlines, mixed whitespace, non-breaking spaces (U+00A0), and Unicode ideographic space (U+3000). Each test should be a separate function with a descriptive name. Do not modify src/normalize.py.",
+      "reference_answer": "A test file with one test per behavioral clause, asserting exact strings rather than just non-emptiness.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0001].metadata.oracle",
+      "difficulty": "easy",
+      "tags": [
+        "test-writing",
+        "string-parsing",
+        "whitespace"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000001",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T1",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 50,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Empty string returns empty string",
+          "Only-whitespace input returns empty string",
+          "Internal single spaces preserved",
+          "Multiple consecutive whitespace collapsed to a single space",
+          "Leading and trailing whitespace trimmed",
+          "Tabs and newlines treated as whitespace",
+          "Non-breaking space (U+00A0) treated as whitespace",
+          "Ideographic space (U+3000) treated as whitespace"
+        ],
+        "mutants": [
+          {
+            "name": "no-trim",
+            "patch_hint": "remove .strip() call",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-collapse",
+            "patch_hint": "remove regex collapse step",
+            "expect_to_fail": true
+          },
+          {
+            "name": "ascii-only-whitespace",
+            "patch_hint": "use [ \\t]+ instead of \\\\s",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Searched public test banks; no overlap.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "import re\n_WS_RX = re.compile(r\"[\\s\\u00A0\\u3000]+\")\n\ndef normalize_whitespace(s: str) -> str:\n    return _WS_RX.sub(' ', s).strip()\n",
+          "hidden_tests_template": "import subprocess, sys, textwrap\nimport pytest\n\n@pytest.fixture(scope=\"module\")\ndef impl():\n    src = textwrap.dedent('''\\\n        import re\n        _WS_RX = re.compile(r\"[\\s\\\\u00A0\\\\u3000]+\")\n        def normalize_whitespace(s: str) -> str:\n            return _WS_RX.sub(' ', s).strip()\n    ''')\n    ns = {}\n    exec(src, ns)\n    return ns[\"normalize_whitespace\"]\n\n# Agent must supply tests; runner imports agent-supplied tests from tests/test_normalize_*.py and runs them.\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_normalize_smoke.py",
+              "test_body": "def test_import():\n    import importlib\n    importlib.import_module(\"src.normalize\")\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0002",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `merge_intervals(intervals)` in src/intervals.py. Behavior: input is a list of [start, end] integer intervals (inclusive); output is a sorted list of merged intervals with no overlaps. Cover empty input, single interval, all-disjoint intervals, fully overlapping intervals, partial overlaps, touching intervals (e.g. [1,3] and [3,5]), and inputs that are not sorted. Each test must assert exact output list equality.",
+      "reference_answer": "Parametric or per-case tests asserting list equality, including disjoint and overlapping edge cases.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0002].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "intervals",
+        "sorting"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000002",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "algorithm",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 60,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Empty list returns empty list",
+          "Single interval returns single interval",
+          "Disjoint intervals sorted by start",
+          "Overlapping intervals merged into one",
+          "Touching intervals merged (1,3)+(3,5) -> (1,5)",
+          "Unsorted inputs produce sorted outputs"
+        ],
+        "mutants": [
+          {
+            "name": "forgot-sort",
+            "patch_hint": "remove sort step",
+            "expect_to_fail": true
+          },
+          {
+            "name": "strict-overlap",
+            "patch_hint": "use > instead of >= for touching intervals",
+            "expect_to_fail": true
+          },
+          {
+            "name": "mutate-input",
+            "patch_hint": "in-place sort the input list",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Standard problem; novel test corpus.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    s = sorted(intervals, key=lambda x: x[0])\n    out = [s[0][:]]\n    for start, end in s[1:]:\n        if start <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], end)\n        else:\n            out.append([start, end])\n    return [list(p) for p in out]\n",
+          "hidden_tests_template": "import importlib, pytest\nintervals = importlib.import_module(\"src.intervals\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_intervals_smoke.py",
+              "test_body": "from src.intervals import merge_intervals\ndef test_basic():\n    assert merge_intervals([[1,3],[2,4]]) == [[1,4]]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0003",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `TokenBucket.try_consume(n)` in src/ratelimit.py. Behavior: returns True and decrements tokens when n tokens are available; returns False and does not change state when not enough tokens; n=0 returns True without changing state. Cover: full bucket, empty bucket, partial consume, exact-size consume, consume exceeding capacity, zero consume after elapsed time.",
+      "reference_answer": "Tests that vary n, available tokens, and time delta; assert exact boolean return and exact token count after.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0003].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "rate-limiting",
+        "state-machine"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000003",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "state_machine",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 60,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "n=0 returns True without mutating state",
+          "Consuming fewer than available tokens returns True and decrements",
+          "Consuming exactly available tokens returns True and zeroes out",
+          "Consuming more than available returns False and leaves state unchanged",
+          "Refill happens based on elapsed time when consuming"
+        ],
+        "mutants": [
+          {
+            "name": "no-zero-shortcut",
+            "patch_hint": "remove early return for n==0",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-comparison",
+            "patch_hint": "use < instead of <= for available check",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-refill",
+            "patch_hint": "remove time-based refill",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public ratelimit tutorials.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "class TokenBucket:\n    def __init__(self, rate, capacity, tokens=0, last_refill=0.0):\n        self.rate = rate\n        self.capacity = capacity\n        self.tokens = tokens\n        self.last_refill = last_refill\n\n    def try_consume(self, n):\n        if n == 0:\n            return True\n        now = 0.0  # tests stub time\n        elapsed = max(0.0, now - self.last_refill)\n        self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)\n        self.last_refill = now\n        if n <= self.tokens:\n            self.tokens -= n\n            return True\n        return False\n",
+          "hidden_tests_template": "import importlib, pytest\nratelimit = importlib.import_module(\"src.ratelimit\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_ratelimit_smoke.py",
+              "test_body": "from src.ratelimit import TokenBucket\ndef test_basic():\n    b = TokenBucket(rate=1, capacity=10, tokens=5, last_refill=0.0)\n    assert b.try_consume(3) is True\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0004",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `validate_email(value)` in src/validators.py. Behavior: returns True for RFC 5321-practical addresses (local part: letters, digits, dots, underscores, plus; domain part requires at least one dot). Raises `ValueError` for: empty string, surrounding whitespace, double dots in local part, missing `@`, missing domain. Each test asserts the exact return value or the raised exception type. Do not modify src/validators.py.",
+      "reference_answer": "Per-case tests covering each behavioral clause; tests for ValueError use pytest.raises with match.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0004].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "validation",
+        "regex"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000004",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "error_handling",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 80,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Plain address returns True",
+          "Plus-tagged local part returns True",
+          "Empty string raises ValueError",
+          "Double dots in local part raises ValueError",
+          "Surrounding whitespace raises ValueError",
+          "Missing @ raises ValueError",
+          "Domain without dot raises ValueError"
+        ],
+        "mutants": [
+          {
+            "name": "missing-dot-req",
+            "patch_hint": "drop the \\. requirement in domain",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-double-dot-check",
+            "patch_hint": "remove double-dot pre-check",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-exception",
+            "patch_hint": "raise RuntimeError instead of ValueError",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public validator tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "import re\n_RX = re.compile(r\"^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$\")\n\ndef validate_email(value):\n    if not isinstance(value, str) or not value:\n        raise ValueError(\"empty\")\n    if value != value.strip():\n        raise ValueError(\"whitespace\")\n    if \"..\" in value:\n        raise ValueError(\"double dot\")\n    if not _RX.match(value):\n        raise ValueError(\"format\")\n    return True\n",
+          "hidden_tests_template": "import importlib, pytest\nvalidators = importlib.import_module(\"src.validators\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_validators_smoke.py",
+              "test_body": "from src.validators import validate_email\ndef test_basic():\n    assert validate_email(\"a@b.co\") is True\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0005",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `parse_csv_line(line, delimiter=',')` in src/csvlite.py. Behavior: parses a single CSV line into a list of fields, supporting double-quoted fields with embedded delimiters and escaped quotes (\"\"). Empty fields preserved. Reject lines with unterminated quotes by raising `ValueError`. Cover plain rows, quoted-with-delim rows, escaped-quote rows, rows with empty fields, and unterminated-quote rows. Do not modify src/csvlite.py.",
+      "reference_answer": "Per-case tests asserting list equality and pytest.raises for unterminated quote.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0005].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "test-writing",
+        "csv",
+        "parsing"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000005",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "state_machine",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 100,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Plain row parses into list of strings",
+          "Quoted field with embedded delimiter is one field",
+          "Escaped quote inside quoted field becomes literal \"",
+          "Empty fields preserved",
+          "Unterminated quote raises ValueError",
+          "Custom delimiter respected"
+        ],
+        "mutants": [
+          {
+            "name": "no-escape",
+            "patch_hint": "do not handle \"\" inside quoted field",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-exception",
+            "patch_hint": "raise IndexError on unterminated",
+            "expect_to_fail": true
+          },
+          {
+            "name": "ignore-empty-fields",
+            "patch_hint": "drop empty fields",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public csv module tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "def parse_csv_line(line, delimiter=','):\n    fields = []\n    cur = []\n    in_quote = False\n    i = 0\n    while i < len(line):\n        ch = line[i]\n        if in_quote:\n            if ch == '\"':\n                if i + 1 < len(line) and line[i+1] == '\"':\n                    cur.append('\"'); i += 2; continue\n                in_quote = False; i += 1; continue\n            cur.append(ch); i += 1\n        else:\n            if ch == '\"':\n                in_quote = True; i += 1\n            elif ch == delimiter:\n                fields.append(''.join(cur)); cur = []; i += 1\n            else:\n                cur.append(ch); i += 1\n    if in_quote:\n        raise ValueError(\"unterminated quote\")\n    fields.append(''.join(cur))\n    return fields\n",
+          "hidden_tests_template": "import importlib, pytest\ncsvlite = importlib.import_module(\"src.csvlite\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_csvlite_smoke.py",
+              "test_body": "from src.csvlite import parse_csv_line\ndef test_basic():\n    assert parse_csv_line(\"a,b\") == [\"a\", \"b\"]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0006",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `LRU` in src/cache.py. Behavior: `get(key)` returns value or None; `put(key, value)` stores and evicts least-recently-used when capacity is exceeded; `contains(key)` returns bool; capacity=0 always evicts. Cover: miss returns None, hit returns value, capacity-1 boundary, recency bump on get, recency bump on put of existing key, eviction of LRU when capacity exceeded, contains consistency with get.",
+      "reference_answer": "Per-case tests using OrderedDict semantics; one test per behavioral clause.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0006].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "cache",
+        "lru"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000006",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "state_machine",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 70,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "get missing returns None",
+          "get present returns value",
+          "put then get returns the value",
+          "Exceeding capacity evicts LRU",
+          "get bumps recency",
+          "put of existing key updates value and bumps recency",
+          "contains returns True only for present keys"
+        ],
+        "mutants": [
+          {
+            "name": "no-recency-bump-on-get",
+            "patch_hint": "do not move_to_end on get",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-eviction",
+            "patch_hint": "evict most-recent instead of least-recent",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-contains",
+            "patch_hint": "always return False from contains",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public LRU test suites.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "from collections import OrderedDict\n\nclass LRU:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self._d = OrderedDict()\n    def get(self, key):\n        if key not in self._d:\n            return None\n        self._d.move_to_end(key)\n        return self._d[key]\n    def put(self, key, value):\n        self._d[key] = value\n        self._d.move_to_end(key)\n        while len(self._d) > self.capacity:\n            self._d.popitem(last=False)\n    def contains(self, key):\n        return key in self._d\n",
+          "hidden_tests_template": "import importlib\ncache = importlib.import_module(\"src.cache\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_cache_smoke.py",
+              "test_body": "from src.cache import LRU\ndef test_basic():\n    c = LRU(capacity=1); c.put(\"a\", 1); assert c.get(\"a\") == 1\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0007",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `with_retry(fn, attempts=3, base_delay=0.1, retry_on=(Exception,))` in src/retry.py. Behavior: calls fn up to attempts times, retrying only on exceptions listed in retry_on; sleeps `base_delay * 2**(attempt-1)` between attempts; returns the first successful result; re-raises the last exception if all attempts fail. Cover: success on first try, success after N transient failures, all attempts fail, exception not in retry_on is not retried, retry_on=(ValueError,) only retries ValueErrors, base_delay=0 results in no sleeping.",
+      "reference_answer": "Monkeypatch time.sleep; per-case tests; use pytest.raises for terminal failure.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0007].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "test-writing",
+        "retry",
+        "error-handling"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000007",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "error_handling",
+          "control_flow"
+        ],
+        "estimated_patch_loc": 90,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "First-try success returns immediately",
+          "Transient failure retried until success",
+          "All-fail re-raises last exception",
+          "retry_on filters exceptions",
+          "base_delay scales exponentially",
+          "base_delay=0 skips sleeps"
+        ],
+        "mutants": [
+          {
+            "name": "linear-backoff",
+            "patch_hint": "use base_delay * attempt (linear)",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-retry-on",
+            "patch_hint": "ignore retry_on and retry all",
+            "expect_to_fail": true
+          },
+          {
+            "name": "raise-first",
+            "patch_hint": "raise the first exception instead of last",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public tenacity test suites.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "import time\n\ndef with_retry(fn, *, attempts=3, base_delay=0.1, retry_on=(Exception,)):\n    last_exc = None\n    for attempt in range(attempts):\n        try:\n            return fn()\n        except retry_on as exc:\n            last_exc = exc\n            if attempt < attempts - 1 and base_delay > 0:\n                time.sleep(base_delay * (2 ** attempt))\n    raise last_exc\n",
+          "hidden_tests_template": "import importlib, pytest\nretry = importlib.import_module(\"src.retry\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_retry_smoke.py",
+              "test_body": "from src.retry import with_retry\ndef test_callable():\n    assert callable(with_retry)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0008",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `Query` in src/sqlbuilder.py. Behavior: chainable select/from_table/where/limit methods; to_sql returns (sql_string, params_tuple); identifiers must match `^[A-Za-z_][A-Za-z0-9_]*$` and raise `ValueError` otherwise. Cover: select single column, select multiple columns, where with single predicate, where with multiple predicates, limit with positive int, reject SQL-injection-style identifiers, reject identifiers with whitespace, reject empty identifiers.",
+      "reference_answer": "Per-case tests; use pytest.raises(ValueError, match=...) for malicious identifiers.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0008].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "test-writing",
+        "sql",
+        "security"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000008",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "security",
+          "api_design"
+        ],
+        "estimated_patch_loc": 80,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "select single column emits correct SELECT clause",
+          "select multiple columns joined by ', '",
+          "from_table emits correct FROM clause",
+          "where appends a parameterized WHERE clause",
+          "limit appends LIMIT clause",
+          "Rejects identifiers with whitespace",
+          "Rejects SQL-injection-style identifiers",
+          "Rejects empty identifiers"
+        ],
+        "mutants": [
+          {
+            "name": "no-id-validation",
+            "patch_hint": "skip identifier regex",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-params",
+            "patch_hint": "interpolate params directly into SQL",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-keyword-case",
+            "patch_hint": "lowercase keywords (breaks compatibility with some dialects)",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public SQL builder tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng",
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "import re\n_ID_RX = re.compile(r\"^[A-Za-z_][A-Za-z0-9_]*$\")\n\nclass Query:\n    def __init__(self):\n        self._cols = []\n        self._table = None\n        self._where = []\n        self._limit = None\n    def select(self, *cols):\n        self._cols.extend(cols); return self\n    def from_table(self, t):\n        if not _ID_RX.fullmatch(t):\n            raise ValueError(\"bad identifier\")\n        self._table = t; return self\n    def where(self, pred):\n        self._where.append(pred); return self\n    def limit(self, n):\n        self._limit = n; return self\n    def to_sql(self):\n        for c in self._cols:\n            if not _ID_RX.fullmatch(c):\n                raise ValueError(\"bad identifier\")\n        sql = \"SELECT \" + \", \".join(self._cols)\n        sql += \" FROM \" + self._table\n        params = []\n        if self._where:\n            clauses = []\n            for frag, p in self._where:\n                clauses.append(frag); params.append(p)\n            sql += \" WHERE \" + \" AND \".join(clauses)\n        if self._limit is not None:\n            sql += f\" LIMIT {self._limit}\"\n        return sql, tuple(params)\n",
+          "hidden_tests_template": "import importlib, pytest\nsqlbuilder = importlib.import_module(\"src.sqlbuilder\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_sqlbuilder_smoke.py",
+              "test_body": "from src.sqlbuilder import Query\ndef test_basic():\n    q = Query().select(\"a\").from_table(\"t\")\n    sql, _ = q.to_sql()\n    assert sql == \"SELECT a FROM t\"\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0009",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `format_currency(amount, currency='USD', locale='en_US')` in src/money.py. Behavior: returns a string formatted with the locale's currency rules using the stdlib `locale` module. Raises `ValueError` for unknown currencies or invalid amounts (negative or non-numeric). Cover: USD with locale en_US, EUR with locale de_DE, integer amount, fractional amount, negative amount raises, unknown currency raises, large amounts include grouping separators.",
+      "reference_answer": "Tests asserting presence of currency symbol/code and grouping separators; pytest.raises for invalid inputs.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0009].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "test-writing",
+        "i18n",
+        "currency"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000009",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "i18n",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 60,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "USD formatted with $ and grouping separator",
+          "EUR formatted with \u20ac symbol or code",
+          "Negative amount raises ValueError",
+          "Unknown currency raises ValueError",
+          "Locale available for both en_US and de_DE"
+        ],
+        "mutants": [
+          {
+            "name": "no-locale-set",
+            "patch_hint": "skip locale.setlocale",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-validation",
+            "patch_hint": "no ValueError on negative",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-exception",
+            "patch_hint": "raise TypeError instead of ValueError",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public locale tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "import locale\n_CCY = {\"USD\": \"en_US.UTF-8\", \"EUR\": \"de_DE.UTF-8\", \"GBP\": \"en_GB.UTF-8\"}\n\ndef format_currency(amount, currency=\"USD\", locale_name=\"en_US.UTF-8\"):\n    if not isinstance(amount, (int, float)) or amount < 0:\n        raise ValueError(\"invalid amount\")\n    if currency not in _CCY:\n        raise ValueError(\"unknown currency\")\n    saved = locale.setlocale(locale.LC_ALL, \"\")\n    try:\n        locale.setlocale(locale.LC_ALL, locale_name)\n        return locale.currency(amount, symbol=True, grouping=True)\n    finally:\n        locale.setlocale(locale.LC_ALL, saved)\n",
+          "hidden_tests_template": "import importlib, pytest\nmoney = importlib.import_module(\"src.money\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_money_smoke.py",
+              "test_body": "from src.money import format_currency\ndef test_basic():\n    assert isinstance(format_currency(1.0), str)\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing",
+            "locale_available": [
+              "en_US.UTF-8",
+              "de_DE.UTF-8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0010",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `parseFrontMatter(input)` in src/frontmatter.ts (TypeScript). Behavior: returns `{ data, body }` where data is a Record<string,string> of front matter keys/values and body is the remaining text. Front matter must be delimited by `---` lines at the start. Reject malformed lines (key without colon, unbalanced quotes) by throwing `FrontMatterError`. Cover: simple unquoted key/value, double-quoted values, missing terminator, malformed key, body preservation, nested quotes.",
+      "reference_answer": "TypeScript jest tests; use expect(...).toThrow(FrontMatterError) for error cases.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0010].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "test-writing",
+        "typescript",
+        "parsing"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000010",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "typescript",
+        "construct_tags": [
+          "string_parsing",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 100,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Simple key/value parsed correctly",
+          "Double-quoted value strips quotes",
+          "Body is everything after the closing ---",
+          "Missing closing --- raises FrontMatterError",
+          "Key without colon raises FrontMatterError",
+          "Unbalanced quote raises FrontMatterError",
+          "Empty front matter returns empty data and full input as body"
+        ],
+        "mutants": [
+          {
+            "name": "no-quote-handling",
+            "patch_hint": "do not strip surrounding quotes",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-error",
+            "patch_hint": "throw plain Error instead of FrontMatterError",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-body",
+            "patch_hint": "set body to empty string",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Custom FrontMatterError class.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "class FrontMatterError extends Error {}\nexport function parseFrontMatter(input: string): { data: Record<string,string>; body: string } {\n  const lines = input.split(/\\r?\\n/);\n  if (lines[0] !== '---') return { data: {}, body: input };\n  let i = 1;\n  const data: Record<string,string> = {};\n  while (i < lines.length && lines[i] !== '---') {\n    const line = lines[i];\n    const m = /^([A-Za-z_][A-Za-z0-9_-]*):\\s*(.*)$/.exec(line);\n    if (!m) throw new FrontMatterError(`line ${i}: malformed`);\n    let v = m[2];\n    if (v.startsWith('\"') && v.endsWith('\"') && v.length >= 2) {\n      const inner = v.slice(1, -1);\n      if (inner.includes('\"') && !inner.includes('\\\\\"')) throw new FrontMatterError(`line ${i}: unbalanced quote`);\n      v = inner;\n    }\n    data[m[1]] = v;\n    i++;\n  }\n  if (i >= lines.length) throw new FrontMatterError('missing terminator');\n  const body = lines.slice(i+1).join('\\n');\n  return { data, body };\n}\n",
+          "hidden_tests_template": "import { parseFrontMatter, FrontMatterError } from '../src/frontmatter';\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/frontmatter.smoke.test.ts",
+              "test_body": "import { parseFrontMatter } from '../src/frontmatter';\ntest('smoke', () => {\n  expect(typeof parseFrontMatter).toBe('function');\n});\n"
+            }
+          ],
+          "reproducibility": {
+            "node_version": "20.x",
+            "deps": [
+              "jest@29.x",
+              "typescript@5.x"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0011",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `dedupe_preserve_order(items)` in src/dedupe.py. Behavior: removes duplicates while preserving order of first occurrence; returns a list; handles unhashable items (e.g. dicts) by falling back to a slower seen-list strategy. Cover: hashable duplicates, unhashable duplicates, empty input, all-unique input, mixed hashable and unhashable, returned type is always list, original input not mutated.",
+      "reference_answer": "Tests for both hashable and unhashable paths; assert isinstance(list) and input not mutated.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0011].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "ordering",
+        "duck-typing"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000011",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "edge_case",
+          "duck_typing"
+        ],
+        "estimated_patch_loc": 70,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "Hashable duplicates removed with first-occurrence order preserved",
+          "Unhashable items handled via fallback",
+          "Empty input returns []",
+          "All-unique input returned in same order",
+          "Returned type is list",
+          "Input list not mutated"
+        ],
+        "mutants": [
+          {
+            "name": "set-based",
+            "patch_hint": "use set (loses order)",
+            "expect_to_fail": true
+          },
+          {
+            "name": "mutate-input",
+            "patch_hint": "sort input in place",
+            "expect_to_fail": true
+          },
+          {
+            "name": "no-unhashable-fallback",
+            "patch_hint": "raise on unhashable",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public dedupe tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "def dedupe_preserve_order(items):\n    try:\n        return list(dict.fromkeys(items))\n    except TypeError:\n        seen = []\n        out = []\n        for x in items:\n            if x not in seen:\n                seen.append(x); out.append(x)\n        return out\n",
+          "hidden_tests_template": "import importlib\ndedupe = importlib.import_module(\"src.dedupe\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_dedupe_smoke.py",
+              "test_body": "from src.dedupe import dedupe_preserve_order\ndef test_basic():\n    assert dedupe_preserve_order([\"a\",\"b\",\"a\"]) == [\"a\",\"b\"]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_uth_0012",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_1_0",
+      "prompt": "Write tests for `ChunkedList[T].chunks(size)` in src/collections_.py. Behavior: chunks split into contiguous slices of the given size (last chunk may be shorter); rejects `size <= 0` at construction by raising `ValueError`. Cover: exact-size chunks, partial final chunk, empty list, size=1, size=N (one chunk), constructor size=0 raises, constructor size=-1 raises, return type is Iterator[list[T]].",
+      "reference_answer": "Tests asserting list(chunks(...)) equality and pytest.raises for bad sizes.",
+      "verifier_uri": "fixtures/benchmarks/04-unit-test-heavy.json#items[bi_uth_0012].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "test-writing",
+        "generics",
+        "iterator"
+      ],
+      "content_hash": "3000000000000000000000000000000000000000000000000000000000000012",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "generics",
+          "edge_case"
+        ],
+        "estimated_patch_loc": 60,
+        "oracle_kind": "mutation_pass_to_fail",
+        "behavioral_clauses": [
+          "exact-size chunks emit slices of length == size",
+          "Final chunk shorter than size when input not divisible",
+          "Empty list emits zero chunks",
+          "size=1 emits singletons",
+          "size >= len(list) emits a single chunk",
+          "size=0 raises ValueError at construction",
+          "size<0 raises ValueError at construction"
+        ],
+        "mutants": [
+          {
+            "name": "no-zero-check",
+            "patch_hint": "allow size=0",
+            "expect_to_fail": true
+          },
+          {
+            "name": "drop-short-tail",
+            "patch_hint": "drop the short final chunk",
+            "expect_to_fail": true
+          },
+          {
+            "name": "wrong-type",
+            "patch_hint": "return tuples instead of lists",
+            "expect_to_fail": true
+          }
+        ],
+        "novelty_statement": "Behavioral clauses and mutants are novel.",
+        "leak_scan_notes": "Differs from public itertools.batched tests.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "mutation_pass_to_fail",
+          "reference_implementation": "from typing import Generic, Iterator, List, TypeVar\nT = TypeVar(\"T\")\n\nclass ChunkedList(Generic[T]):\n    def __init__(self, *, size: int):\n        if size <= 0:\n            raise ValueError(\"size must be > 0\")\n        self._size = size\n        self._data: List[T] = []\n    def append(self, item: T) -> None:\n        self._data.append(item)\n    def extend(self, items) -> None:\n        self._data.extend(items)\n    def chunks(self, size: int) -> Iterator[List[T]]:\n        for i in range(0, len(self._data), size):\n            yield self._data[i:i+size]\n",
+          "hidden_tests_template": "import importlib\ncollections_ = importlib.import_module(\"src.collections_\")\n",
+          "public_smoke_tests": [
+            {
+              "test_path": "tests/test_collections_smoke.py",
+              "test_body": "from src.collections_ import ChunkedList\ndef test_basic():\n    cl = ChunkedList[int](size=2); cl.extend([1,2])\n    assert list(cl.chunks(2)) == [[1,2]]\n"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "scoring": "mutation_testing"
+          }
+        }
+      }
+    }
+  ],
+  "version": "0.1.0",
+  "prompt": {
+    "id": "designer/01-generate-coding-items@1",
+    "notes": "Reuses 01 prompt family with mutation-oracle scoring overlay."
+  }
+}

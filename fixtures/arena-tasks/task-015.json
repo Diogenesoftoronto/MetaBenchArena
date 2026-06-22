@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_015",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add health check endpoint",
+  "prompt": "In app/controllers/health_controller.rb, add a `GET /healthz` endpoint that returns 200 with `{ status: 'ok', version: APP_VERSION, uptime_s: <int> }` when the app responds within 1s, or 503 with `{ status: 'degraded', reason: <string> }` otherwise. Add request specs in spec/requests/health_spec.rb covering both paths and asserting the JSON body.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_015",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_015",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_015/",
+  "difficulty": "easy",
+  "tags": ["focused-feature", "ruby", "rails"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/healthz-fixture && cd healthz-fixture && bundle exec rspec spec/requests/health_spec.rb",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction for health_spec",
+    "regression_risk": "any other request spec failing",
+    "code_quality_rubric": [
+      "no DB calls on hot path",
+      "skips auth by design",
+      "uses ActionController::API base",
+      "spec does not depend on real clock"
+    ]
+  }
+}

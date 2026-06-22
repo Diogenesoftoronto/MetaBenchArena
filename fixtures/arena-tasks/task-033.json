@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_033",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Snapshot mismatch in component tests",
+  "prompt": "CI fails: `Component.test.tsx` snapshot diff shows `<button class=\"btn btn-primary-old\" />` vs `<button class=\"btn btn-primary\" />`. The PR added a new variant in Button.tsx but didn't update the snapshot. Determine if the diff is intended (snapshot update) or unintended (regression). Provide the correct fix and a 1-sentence justification. Working dir is at the failing PR.",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_033",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_033",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_033/",
+  "difficulty": "easy",
+  "tags": ["ci-triage", "react", "snapshots"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/snapshotfix-fixture && cd snapshotfix-fixture && npx jest Component.test.tsx -u",
+  "eval_criteria": {
+    "test_pass_rate": "jest green after fix",
+    "regression_risk": "any other snapshot diff introduced",
+    "code_quality_rubric": [
+      "fix matches the actual cause (snapshot vs code)",
+      "no -u without inspection",
+      "explanation cites the PR change",
+      "no unrelated snapshot updated"
+    ]
+  }
+}

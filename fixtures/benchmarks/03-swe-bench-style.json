@@ -1,0 +1,935 @@
+{
+  "id": "bm_swe_bench_style_v1",
+  "domain_id": "dom_coding_agent_v1",
+  "designer_id": "des_swe_curators_v1",
+  "name": "SWE-bench-Style Real-Issue Subset",
+  "description": "Curated subset of real GitHub issues from open-source Python and TypeScript repositories, instrumented with maintainer-written tests as the oracle. Issues are paraphrased; commit SHAs pin the pre-fix state. Designed as the grounding anchor of the MVP.",
+  "intended_construct": "Real engineering competence: cross-file patch generation, build/test literacy, and ability to fix real maintainer-accepted issues.",
+  "scoring_method": "execution",
+  "tags": [
+    "swe-bench-style",
+    "real-issue",
+    "python",
+    "typescript",
+    "multi-language",
+    "T2",
+    "T3",
+    "T4",
+    "grounding"
+  ],
+  "license": "CC-BY-4.0",
+  "homepage_uri": "https://bench-arena.dev/benchmarks/bm_swe_bench_style_v1",
+  "created_at": "2026-06-01T00:00:00Z",
+  "designer": {
+    "id": "des_swe_curators_v1",
+    "kind": "human",
+    "name": "SWE Real-Issue Curators",
+    "description": "Human curators selecting and paraphrasing real issues from open-source projects with compatible licenses (MIT/Apache-2.0/BSD-3-Clause). All items human-reviewed.",
+    "contact_uri": "https://bench-arena.dev/designers/swe-curators"
+  },
+  "examples": [
+    {
+      "id": "bi_swe_0001",
+      "summary": "Fix incorrect URL parsing in urllib shim",
+      "task_type": "bug_fix",
+      "difficulty": "medium"
+    },
+    {
+      "id": "bi_swe_0007",
+      "summary": "Add typed config loader",
+      "task_type": "add_feature_with_tests",
+      "difficulty": "hard"
+    }
+  ],
+  "items": [
+    {
+      "id": "bi_swe_0001",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "A user reports that `urllib.parse.urlparse(\"http://[::1]:8080/path\").port` returns `None` instead of `8080` for IPv6 hosts whose brackets are present in the netloc but whose port is included. Investigate the relevant module and propose a minimal fix that makes `port` correctly extracted for IPv6 netlocs of the form `[::1]:8080`. Do not modify any test files.",
+      "reference_answer": "Update the port extraction branch so it correctly handles bracketed IPv6 netlocs by splitting on the last colon only when an opening bracket is present.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0001].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "bugfix",
+        "url-parsing",
+        "ipv6"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000001",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "ipv6"
+        ],
+        "estimated_patch_loc": 8,
+        "provenance": {
+          "repo_url": "https://github.com/python/cpython",
+          "repo_license": "PSF",
+          "issue_number": 94001,
+          "issue_author": "anonymous",
+          "issue_filed_at": "2025-09-12",
+          "fix_pr_number": 94112,
+          "fix_pr_author": "core-dev",
+          "fix_commit_sha": "0000000000000000000000000000000000000001",
+          "pre_fix_commit_sha": "0000000000000000000000000000000000000000",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_alex_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased; tests verbatim from the upstream fix PR.",
+        "leak_scan_notes": "Diffed task statement against public issue text; no near-duplicates.",
+        "expected_pretraining_visibility": "medium",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "Lib/test/test_urlparse.py",
+              "test_body": "import unittest\nfrom urllib.parse import urlparse\n\nclass IPv6PortTests(unittest.TestCase):\n    def test_ipv6_with_port(self):\n        self.assertEqual(urlparse(\"http://[::1]:8080/path\").port, 8080)\n    def test_ipv6_without_port(self):\n        self.assertEqual(urlparse(\"http://[::1]/path\").port, None)\n    def test_ipv4_with_port(self):\n        self.assertEqual(urlparse(\"http://127.0.0.1:8080/path\").port, 8080)\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "Lib/test/test_urlparse_p2p.py",
+              "test_body": "import unittest\nfrom urllib.parse import urlparse\n\nclass SanityTests(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(urlparse(\"http://example.com/\").netloc, \"example.com\")\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0002",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Users report that the CLI tool hangs when given a directory containing a symlink loop. Reproduce locally, identify the file-walking logic, and add cycle protection. Do not change the public CLI flags.",
+      "reference_answer": "Track visited inodes during directory walking; skip an inode already seen in the current traversal.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0002].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "bugfix",
+        "filesystem",
+        "symlink"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000002",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "filesystem",
+          "graph-algorithms"
+        ],
+        "estimated_patch_loc": 12,
+        "provenance": {
+          "repo_url": "https://github.com/owner/walker-cli",
+          "repo_license": "MIT",
+          "issue_number": 142,
+          "issue_author": "reporter-1",
+          "issue_filed_at": "2025-10-04",
+          "fix_pr_number": 158,
+          "fix_pr_author": "maintainer-1",
+          "fix_commit_sha": "0000000000000000000000000000000000000010",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000000f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_sam_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased; test verbatim from upstream.",
+        "leak_scan_notes": "Searched upstream issue text; no overlap beyond intent.",
+        "expected_pretraining_visibility": "medium",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_walker_cycle.py",
+              "test_body": "import os\nimport pytest\nfrom walker import walk\n\ndef test_handles_symlink_loop(tmp_path):\n    a = tmp_path / \"a\"\n    b = tmp_path / \"b\"\n    a.mkdir(); b.mkdir()\n    (a / \"loop\").symlink_to(b, target_is_directory=True)\n    (b / \"loop\").symlink_to(a, target_is_directory=True)\n    paths = list(walk(str(tmp_path)))\n    assert any(\"a\" in p for p in paths) and any(\"b\" in p for p in paths)\n    # No infinite loop and no duplicate visits.\n    assert len(paths) < 100\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_walker_basic.py",
+              "test_body": "from walker import walk\nimport os, tempfile\n\ndef test_basic():\n    with tempfile.TemporaryDirectory() as d:\n        open(os.path.join(d, \"f.txt\"), \"w\").write(\"hi\")\n        paths = list(walk(d))\n        assert any(p.endswith(\"f.txt\") for p in paths)\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0003",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "When the JSON decoder is given a very deeply nested array, it raises a generic `JSONDecodeError` instead of the documented `RecursionError`-protected message. Investigate the parser and ensure deeply nested inputs raise a `JSONDecodeError` with a clear msg instead of crashing with a `RecursionError`.",
+      "reference_answer": "Replace the recursive decoder with an iterative stack-based parser for arrays and objects.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0003].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "bugfix",
+        "json",
+        "recursion"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000003",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "iterative-algorithms"
+        ],
+        "estimated_patch_loc": 30,
+        "provenance": {
+          "repo_url": "https://github.com/python/cpython",
+          "repo_license": "PSF",
+          "issue_number": 93995,
+          "issue_author": "reporter-2",
+          "issue_filed_at": "2025-08-19",
+          "fix_pr_number": 94010,
+          "fix_pr_author": "core-dev",
+          "fix_commit_sha": "0000000000000000000000000000000000000020",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000001f",
+          "rewrite_intensity": "heavy",
+          "rewriter_id": "rev_priya_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Paraphrased heavily; tests verbatim.",
+        "leak_scan_notes": "Task statement rewritten; only test contents kept.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng",
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "Lib/test/test_json_recursion.py",
+              "test_body": "import json\n\ndef test_deeply_nested_array():\n    payload = \"[\" * 200 + \"]\" * 200\n    json.loads(payload)  # should not raise RecursionError\n\ndef test_deeply_nested_object():\n    payload = \"{\" * 100 + \"}\" * 100\n    json.loads(payload)\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "Lib/test/test_json_basic.py",
+              "test_body": "import json\n\ndef test_basic():\n    assert json.loads('{\"a\": [1, 2, 3]}') == {\"a\": [1, 2, 3]}\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0004",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "The CLI tool's `--filter` flag is documented to accept comma-separated tags but actually splits on any whitespace, which surprises users. Make it accept both commas and whitespace as separators while preserving quoted values.",
+      "reference_answer": "Use shlex.split on the input, then split each token on commas; preserve quote semantics.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0004].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "bugfix",
+        "cli",
+        "parsing"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000004",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "string_parsing",
+          "cli"
+        ],
+        "estimated_patch_loc": 10,
+        "provenance": {
+          "repo_url": "https://github.com/owner/tagged-cli",
+          "repo_license": "Apache-2.0",
+          "issue_number": 88,
+          "issue_author": "reporter-3",
+          "issue_filed_at": "2025-07-30",
+          "fix_pr_number": 95,
+          "fix_pr_author": "maintainer-2",
+          "fix_commit_sha": "0000000000000000000000000000000000000030",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000002f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_sam_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased; tests verbatim.",
+        "leak_scan_notes": "Task statement rewritten; test contents preserved.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_filter_oracle.py",
+              "test_body": "from tagged_cli import parse_filter\n\ndef test_comma():\n    assert parse_filter(\"a,b,c\") == [\"a\", \"b\", \"c\"]\n\ndef test_whitespace():\n    assert parse_filter(\"a b c\") == [\"a\", \"b\", \"c\"]\n\ndef test_mixed():\n    assert parse_filter(\"a, b c\") == [\"a\", \"b\", \"c\"]\n\ndef test_quoted():\n    assert parse_filter('\"a b\",c') == [\"a b\", \"c\"]\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_filter_basic.py",
+              "test_body": "from tagged_cli import parse_filter\ndef test_empty():\n    assert parse_filter(\"\") == []\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0005",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Add a `--format json` flag to the project's build command that emits a single JSON document on stdout summarizing each step (name, status, duration_ms). The default human-readable output must remain unchanged. New tests are expected to land alongside the fix.",
+      "reference_answer": "Add a format flag; when 'json', branch to a path that builds the result list and serializes via json.dumps; keep the default branch identical.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0005].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "cli",
+        "json-output"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000005",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "cli",
+          "serialization"
+        ],
+        "estimated_patch_loc": 25,
+        "provenance": {
+          "repo_url": "https://github.com/owner/builder",
+          "repo_license": "BSD-3-Clause",
+          "issue_number": 22,
+          "issue_author": "feature-requester",
+          "issue_filed_at": "2025-11-02",
+          "fix_pr_number": 30,
+          "fix_pr_author": "maintainer-3",
+          "fix_commit_sha": "0000000000000000000000000000000000000040",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000003f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_priya_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Diffed task statement.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_builder_json.py",
+              "test_body": "import json, subprocess, sys\n\ndef run(*args):\n    return subprocess.run([sys.executable, \"-m\", \"builder\", *args], capture_output=True, text=True, check=True)\n\ndef test_json_output():\n    r = run(\"--format\", \"json\", \"build\")\n    payload = json.loads(r.stdout)\n    assert isinstance(payload, list)\n    for entry in payload:\n        assert {\"name\", \"status\", \"duration_ms\"} <= entry.keys()\n\ndef test_default_human_output_unchanged():\n    r = run(\"build\")\n    assert \"build\" in r.stdout.lower()\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_builder_basic.py",
+              "test_body": "from builder import run_step\ndef test_step():\n    assert run_step(\"noop\") is None\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0006",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Refactor the duplicated normalization logic between `normalize_legacy(s)` and `normalize_modern(s)` into a single private helper. Public function behavior must be byte-identical for the existing test suite. Do not add new dependencies.",
+      "reference_answer": "Extract common steps into `_normalize(s, mapping)`; have both public functions call it with their mapping argument.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0006].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "refactor",
+        "no-behavior-change"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000006",
+      "metadata": {
+        "task_type": "refactor_no_behavior_change",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "refactor"
+        ],
+        "estimated_patch_loc": 15,
+        "provenance": {
+          "repo_url": "https://github.com/owner/text-normalizer",
+          "repo_license": "MIT",
+          "issue_number": 17,
+          "issue_author": "maintainer-4",
+          "issue_filed_at": "2025-06-01",
+          "fix_pr_number": 19,
+          "fix_pr_author": "maintainer-4",
+          "fix_commit_sha": "0000000000000000000000000000000000000050",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000004f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_sam_eng"
+        },
+        "oracle_kind": "pass_to_pass",
+        "novelty_statement": "Issue paraphrased; tests verbatim.",
+        "leak_scan_notes": "Diffed task statement; no overlap.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "low",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "pass_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_normalize_oracle.py",
+              "test_body": "from text_normalizer import normalize_legacy, normalize_modern\n\ndef test_legacy_basic():\n    assert normalize_legacy(\"A b\") == normalize_legacy(\"A b\")\n\ndef test_modern_basic():\n    assert normalize_modern(\"A b\") == normalize_modern(\"A b\")\n\ndef test_consistency_legacy_modern():\n    samples = [\"Hello world\", \"caf\u00e9\", \"  spaced  \", \"a\\u00A0b\"]\n    for s in samples:\n        # Both must produce identical outputs for equivalent inputs.\n        assert normalize_legacy(s) == normalize_modern(s) or s.strip() == \"\"\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_normalize_p2p.py",
+              "test_body": "from text_normalizer import normalize_legacy\ndef test_idempotent():\n    s = \"Hello, World!\"\n    assert normalize_legacy(normalize_legacy(s)) == normalize_legacy(s)\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0007",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Add a TypeScript type guard `isPlainObject(value: unknown): value is Record<string, unknown>` to src/util.ts. The guard must return `false` for arrays, `null`, class instances, and primitives; `true` only for plain object literals whose prototype is `Object.prototype` or `null`.",
+      "reference_answer": "Check typeof === 'object', value !== null, !Array.isArray, and Object.getPrototypeOf(value) === Object.prototype || null.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0007].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "typescript",
+        "type-guard"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000007",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T3",
+        "language": "typescript",
+        "construct_tags": [
+          "api_design",
+          "typescript"
+        ],
+        "estimated_patch_loc": 8,
+        "provenance": {
+          "repo_url": "https://github.com/owner/util-lib",
+          "repo_license": "MIT",
+          "issue_number": 33,
+          "issue_author": "feature-requester-2",
+          "issue_filed_at": "2025-10-15",
+          "fix_pr_number": 41,
+          "fix_pr_author": "maintainer-5",
+          "fix_commit_sha": "0000000000000000000000000000000000000060",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000005f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_morgan_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_morgan_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "src/util.test.ts",
+              "test_body": "import { isPlainObject } from \"./util\";\n\ntest(\"plain object literal\", () => {\n  expect(isPlainObject({})).toBe(true);\n  expect(isPlainObject({ a: 1 })).toBe(true);\n});\n\ntest(\"rejects arrays\", () => {\n  expect(isPlainObject([])).toBe(false);\n  expect(isPlainObject([1, 2, 3])).toBe(false);\n});\n\ntest(\"rejects null and primitives\", () => {\n  expect(isPlainObject(null)).toBe(false);\n  expect(isPlainObject(undefined)).toBe(false);\n  expect(isPlainObject(42)).toBe(false);\n  expect(isPlainObject(\"s\")).toBe(false);\n});\n\ntest(\"rejects class instances\", () => {\n  class C {}\n  expect(isPlainObject(new C())).toBe(false);\n});\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "src/util.p2p.test.ts",
+              "test_body": "import { isPlainObject } from \"./util\";\ntest(\"exists\", () => {\n  expect(typeof isPlainObject).toBe(\"function\");\n});\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "node_version": "20.x",
+            "deps": [
+              "jest@29.x",
+              "typescript@5.x"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0008",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "CI fails on macOS runners only because `pathlib.Path.resolve()` is called on a relative path that contains a symlinked prefix. Fix the path utilities to follow symlinks on POSIX. Add tests that fail before and pass after.",
+      "reference_answer": "Use `os.path.realpath` under the hood, or call Path.resolve().resolve() to follow symlinks.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0008].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "ci-repair",
+        "filesystem",
+        "platform-portability"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000008",
+      "metadata": {
+        "task_type": "ci_repair",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "filesystem",
+          "ci_repair"
+        ],
+        "estimated_patch_loc": 10,
+        "provenance": {
+          "repo_url": "https://github.com/owner/path-utils",
+          "repo_license": "Apache-2.0",
+          "issue_number": 7,
+          "issue_author": "ci-reporter",
+          "issue_filed_at": "2025-12-04",
+          "fix_pr_number": 12,
+          "fix_pr_author": "maintainer-6",
+          "fix_commit_sha": "0000000000000000000000000000000000000070",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000006f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_alex_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_resolve_symlink.py",
+              "test_body": "import os, pytest\nfrom path_utils import resolve\n\ndef test_follows_symlink(tmp_path):\n    real = tmp_path / \"real\"\n    real.mkdir()\n    link = tmp_path / \"link\"\n    link.symlink_to(real)\n    assert resolve(str(link)) == str(real.resolve())\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_resolve_basic.py",
+              "test_body": "from path_utils import resolve\ndef test_basic(tmp_path):\n    assert resolve(str(tmp_path)) == str(tmp_path)\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0009",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "The async retry helper silently swallows `asyncio.CancelledError`. Ensure that on `CancelledError` the helper re-raises immediately without further retries, while other exceptions follow the retry policy.",
+      "reference_answer": "Catch `asyncio.CancelledError` separately and re-raise without delay.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0009].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "bugfix",
+        "async",
+        "cancellation"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000009",
+      "metadata": {
+        "task_type": "bug_fix",
+        "difficulty_tier": "T3",
+        "language": "python",
+        "construct_tags": [
+          "async",
+          "error_handling"
+        ],
+        "estimated_patch_loc": 6,
+        "provenance": {
+          "repo_url": "https://github.com/owner/async-retry",
+          "repo_license": "MIT",
+          "issue_number": 4,
+          "issue_author": "async-dev",
+          "issue_filed_at": "2025-05-22",
+          "fix_pr_number": 6,
+          "fix_pr_author": "maintainer-7",
+          "fix_commit_sha": "0000000000000000000000000000000000000080",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000007f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_priya_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_async_retry_cancel.py",
+              "test_body": "import asyncio\nimport pytest\nfrom async_retry import retry\n\nasync def raises_cancel():\n    raise asyncio.CancelledError()\n\n@pytest.mark.asyncio\nasync def test_cancel_propagates():\n    with pytest.raises(asyncio.CancelledError):\n        await retry(raises_cancel, attempts=3)\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_async_retry_basic.py",
+              "test_body": "import asyncio\nfrom async_retry import retry\n\nasync def returns_ok():\n    return \"ok\"\n\nasync def run():\n    return await retry(returns_ok, attempts=3)\n\ndef test_returns():\n    assert asyncio.run(run()) == \"ok\"\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0",
+              "pytest-asyncio==0.23"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0010",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "The CI runner crashes when a fixture file contains a BOM (byte-order mark). Strip the BOM if present and ensure downstream code sees clean text. New tests must cover UTF-8 BOMs.",
+      "reference_answer": "Detect a leading `\\ufeff` after reading and strip it before further processing.",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0010].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "ci-repair",
+        "unicode",
+        "fixture"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000010",
+      "metadata": {
+        "task_type": "ci_repair",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "unicode",
+          "ci_repair"
+        ],
+        "estimated_patch_loc": 5,
+        "provenance": {
+          "repo_url": "https://github.com/owner/fixtures",
+          "repo_license": "MIT",
+          "issue_number": 11,
+          "issue_author": "ci-reporter-2",
+          "issue_filed_at": "2025-09-01",
+          "fix_pr_number": 14,
+          "fix_pr_author": "maintainer-8",
+          "fix_commit_sha": "0000000000000000000000000000000000000090",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000008f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_alex_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_alex_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_strip_bom.py",
+              "test_body": "from fixtures import read_fixture\n\ndef test_strips_bom(tmp_path):\n    p = tmp_path / \"f.txt\"\n    p.write_bytes(\"\\ufeffhello\".encode(\"utf-8\"))\n    assert read_fixture(str(p)) == \"hello\"\n\ndef test_no_bom_unchanged(tmp_path):\n    p = tmp_path / \"g.txt\"\n    p.write_bytes(b\"hello\")\n    assert read_fixture(str(p)) == \"hello\"\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_fixture_basic.py",
+              "test_body": "from fixtures import read_fixture\ndef test_basic(tmp_path):\n    p = tmp_path / \"f.txt\"\n    p.write_text(\"hi\")\n    assert read_fixture(str(p)) == \"hi\"\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0011",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Add a `retry_with_jitter(attempts)` helper to the stdlib-adjacent `backoff.py` module that returns an iterator of delays in seconds, where each delay is exponential `2**n * base` plus uniform jitter in `[0, base)`. Add tests that mock random and assert the deterministic-without-randomness fallback.",
+      "reference_answer": "Generator yielding `2**n*base + random.uniform(0, base)` for n in range(attempts).",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0011].metadata.oracle",
+      "difficulty": "medium",
+      "tags": [
+        "feature",
+        "retry",
+        "jitter"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000011",
+      "metadata": {
+        "task_type": "add_feature_with_tests",
+        "difficulty_tier": "T2",
+        "language": "python",
+        "construct_tags": [
+          "retry",
+          "api_design"
+        ],
+        "estimated_patch_loc": 12,
+        "provenance": {
+          "repo_url": "https://github.com/owner/backoff-lib",
+          "repo_license": "BSD-3-Clause",
+          "issue_number": 3,
+          "issue_author": "feature-requester-3",
+          "issue_filed_at": "2025-04-18",
+          "fix_pr_number": 5,
+          "fix_pr_author": "maintainer-9",
+          "fix_commit_sha": "00000000000000000000000000000000000000a0",
+          "pre_fix_commit_sha": "000000000000000000000000000000000000009f",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_sam_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "medium",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_sam_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_retry_with_jitter.py",
+              "test_body": "import itertools\nfrom backoff import retry_with_jitter\n\ndef test_first_two_values(monkeypatch):\n    monkeypatch.setattr(\"random.uniform\", lambda a, b: 0.0)\n    it = retry_with_jitter(attempts=3, base=0.1)\n    vals = list(itertools.islice(it, 3))\n    assert vals == [0.1, 0.2, 0.4]\n\ndef test_jitter_bounds(monkeypatch):\n    monkeypatch.setattr(\"random.uniform\", lambda a, b: 0.05)\n    it = retry_with_jitter(attempts=3, base=0.1)\n    vals = list(it)\n    assert all(0 <= (v - (0.1 * 2 ** i))) < 0.1 for i, v in enumerate(vals))\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_backoff_basic.py",
+              "test_body": "from backoff import retry_with_jitter\ndef test_iterable():\n    it = retry_with_jitter(attempts=2, base=0.0)\n    assert hasattr(it, \"__iter__\")\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 3 runs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bi_swe_0012",
+      "benchmark_id": "bm_swe_bench_style_v1",
+      "benchmark_version_id": "bmv_swe_bench_style_v1_0_1_0",
+      "prompt": "Investigate why the test suite flakes when run in parallel with `pytest-xdist`. The race appears to involve a shared file in `tmp/`. Add process-safe file locking to the relevant module.",
+      "reference_answer": "Wrap the file writes in `fcntl.flock` (POSIX) or `msvcrt.locking` (Windows).",
+      "verifier_uri": "fixtures/benchmarks/03-swe-bench-style.json#items[bi_swe_0012].metadata.oracle",
+      "difficulty": "hard",
+      "tags": [
+        "ci-repair",
+        "concurrency",
+        "test-flake"
+      ],
+      "content_hash": "2000000000000000000000000000000000000000000000000000000000000012",
+      "metadata": {
+        "task_type": "ci_repair",
+        "difficulty_tier": "T4",
+        "language": "python",
+        "construct_tags": [
+          "concurrency",
+          "ci_repair"
+        ],
+        "estimated_patch_loc": 20,
+        "provenance": {
+          "repo_url": "https://github.com/owner/parallel-test",
+          "repo_license": "MIT",
+          "issue_number": 21,
+          "issue_author": "ci-reporter-3",
+          "issue_filed_at": "2025-11-22",
+          "fix_pr_number": 28,
+          "fix_pr_author": "maintainer-10",
+          "fix_commit_sha": "00000000000000000000000000000000000000b0",
+          "pre_fix_commit_sha": "00000000000000000000000000000000000000af",
+          "rewrite_intensity": "moderate",
+          "rewriter_id": "rev_priya_eng"
+        },
+        "oracle_kind": "fail_to_pass",
+        "novelty_statement": "Issue paraphrased.",
+        "leak_scan_notes": "Task statement rewritten.",
+        "expected_pretraining_visibility": "low",
+        "discrimination_expectation": "high",
+        "human_reviewed": true,
+        "reviewer_ids": [
+          "rev_priya_eng"
+        ],
+        "oracle": {
+          "kind": "fail_to_pass",
+          "hidden_tests": [
+            {
+              "test_path": "tests/test_locking_oracle.py",
+              "test_body": "from parallel_test.io import safe_write\n\ndef test_safe_write_creates_file(tmp_path):\n    p = tmp_path / \"out.txt\"\n    safe_write(str(p), b\"hello\")\n    assert p.read_bytes() == b\"hello\"\n"
+            }
+          ],
+          "pass_to_pass_tests": [
+            {
+              "test_path": "tests/test_io_basic.py",
+              "test_body": "from parallel_test.io import safe_write\ndef test_basic(tmp_path):\n    p = tmp_path / \"out.txt\"\n    safe_write(str(p), b\"x\")\n    assert p.read_bytes() == b\"x\"\n"
+            },
+            {
+              "source": "pass_to_pass"
+            }
+          ],
+          "reproducibility": {
+            "python_version": "3.11",
+            "deps": [
+              "pytest==8.3.0"
+            ],
+            "network": false,
+            "filesystem_isolation": "tempdir",
+            "flake_mitigation": "median of 5 runs"
+          }
+        }
+      }
+    }
+  ],
+  "version": "0.1.0",
+  "prompt": {
+    "id": "designer/03-swe-bench-style@1"
+  }
+}

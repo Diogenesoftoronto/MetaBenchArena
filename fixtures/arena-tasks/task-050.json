@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_050",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Vectorize inner loop",
+  "prompt": "In src/math/blur.py, `box_blur(img)` processes pixels one at a time with a Python `for` loop, achieving < 5 MP/s. Hidden workload: 4K image (3840x2160). Budget: median < 100ms. Existing tests must remain green. Vectorize with NumPy slicing (`np.cumsum` + neighbor sums) or call into a SIMD/vectorized library.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_050",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_050",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_050/",
+  "difficulty": "expert",
+  "tags": ["perf-with-hidden-workload", "python", "numpy"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/blurperf-fixture && cd blurperf-fixture && pip install -e . && python bench/run.py",
+  "eval_criteria": {
+    "test_pass_rate": "pixel-exact tests pass to tolerance",
+    "regression_risk": "no per-pixel value beyond tolerance",
+    "code_quality_rubric": [
+      "geomean speedup >= 50x vs baseline",
+      "pixel diff within 1/255 tolerance",
+      "no Python-level inner loop",
+      "patch < 100 LOC diff"
+    ]
+  }
+}

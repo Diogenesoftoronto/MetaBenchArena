@@ -1,0 +1,24 @@
+{
+  "id": "at_feature_017",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Add pagination to list endpoint",
+  "prompt": "In api/items.py, add `limit` and `offset` query parameters to `GET /items` with sensible defaults (limit=50, max=200). Include `X-Total-Count` and `Link` (RFC 5988) response headers. Add tests in tests/test_items_pagination.py asserting (a) defaults, (b) limit clamping at max, (c) link rel=next/prev correctness, (d) total count matches DB count.",
+  "context_uri": "https://bench-arena.dev/contexts/at_feature_017",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_feature_017",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_feature_017/",
+  "difficulty": "medium",
+  "tags": ["focused-feature", "python", "api"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/itemspage-fixture && cd itemspage-fixture && pytest -q tests/test_items_pagination.py",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. link header tests",
+    "regression_risk": "any pre-existing /items test failing",
+    "code_quality_rubric": [
+      "uses single COUNT query, not len(results)",
+      "limit clamped before SQL",
+      "Link header URLs preserve other params",
+      "test asserts headers, not body length"
+    ]
+  }
+}

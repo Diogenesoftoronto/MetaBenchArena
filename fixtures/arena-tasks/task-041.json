@@ -1,0 +1,24 @@
+{
+  "id": "at_perf_041",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Speed up JSON parsing hot path",
+  "prompt": "In src/json/parser.go, `ParseLarge(doc []byte)` allocates heavily via `json.Unmarshal` for ~50MB documents on a request hot path. Hidden workload: 200 sequential 50MB docs. Budget: median < 250ms/doc on the reference machine. Existing tests must remain green. Optimization should preserve byte-for-byte output for any input that previously succeeded.",
+  "context_uri": "https://bench-arena.dev/contexts/at_perf_041",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_perf_041",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_perf_041/",
+  "difficulty": "hard",
+  "tags": ["perf-with-hidden-workload", "go", "parsing"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/jsonperf-fixture && cd jsonperf-fixture && go test -bench=BenchmarkParseLarge -benchtime=10x -count=3",
+  "eval_criteria": {
+    "test_pass_rate": "existing tests + fuzz tests pass",
+    "regression_risk": "any previously-passing test now failing",
+    "code_quality_rubric": [
+      "geomean speedup >= 2x vs baseline",
+      "byte-for-byte output preserved",
+      "no new external dependency",
+      "patch < 200 LOC diff"
+    ]
+  }
+}

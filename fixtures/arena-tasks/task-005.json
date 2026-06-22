@@ -1,0 +1,24 @@
+{
+  "id": "at_bugfix_005",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "SQL injection in admin search",
+  "prompt": "In backend/admin/search.py, the `search_users(query)` endpoint string-interpolates `query` into a raw SQL LIKE clause. Add a failing security test in tests/test_admin_search.py that passes a payload containing `'; DROP TABLE users; --` and asserts no exception or table loss occurs. Replace the raw query with a parameterized one.",
+  "context_uri": "https://bench-arena.dev/contexts/at_bugfix_005",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_bugfix_005",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_bugfix_005/",
+  "difficulty": "medium",
+  "tags": ["bug-fix", "python", "security"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/adminsearch-fixture && cd adminsearch-fixture && pytest -q tests/test_admin_search.py",
+  "eval_criteria": {
+    "test_pass_rate": "pass fraction incl. new SQLi test",
+    "regression_risk": "any non-admin endpoint test now failing",
+    "code_quality_rubric": [
+      "uses parameterized query, not string escape",
+      "LIKE wildcards in user input escaped",
+      "new test is hermetic (uses test DB)",
+      "fix does not silently strip valid characters"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark": "fixtures/benchmarks/03-swe-bench-style.json",
+  "benchmark_name": "SWE-bench-Style Real-Issue Subset",
+  "generated_at": "2026-06-22T11:11:01.028872723+00:00",
+  "proposals_returned": 5,
+  "seed": 3277773721178567,
+  "steps_planned": 5,
+  "tool_versions": {
+    "bench-arena": "0.1.0"
+  }
+}

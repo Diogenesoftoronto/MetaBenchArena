@@ -1,0 +1,24 @@
+{
+  "id": "at_refactor_022",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Parameterize two near-identical methods",
+  "prompt": "In internal/store/store.go, `GetUser(id)` and `GetTeam(id)` are byte-for-byte identical except for the table name. Parameterize them into a single `getByID(table string, id string)` helper and keep the public `GetUser` and `GetTeam` as thin wrappers. All existing tests must remain green; no API change.",
+  "context_uri": "https://bench-arena.dev/contexts/at_refactor_022",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_refactor_022",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_refactor_022/",
+  "difficulty": "easy",
+  "tags": ["refactor-no-behavior-change", "go", "store"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/store-fixture && cd store-fixture && go test ./... && git stash && go test ./... && git stash pop",
+  "eval_criteria": {
+    "test_pass_rate": "pre-patch == post-patch pass fraction",
+    "regression_risk": "diff in pass set (0 ideal)",
+    "code_quality_rubric": [
+      "GetUser/GetTeam remain exported",
+      "internal helper not exported",
+      "diff strictly reduces LOC",
+      "no SQL string concat introduced"
+    ]
+  }
+}

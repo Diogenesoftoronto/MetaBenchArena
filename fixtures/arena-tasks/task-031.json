@@ -1,0 +1,24 @@
+{
+  "id": "at_ci_031",
+  "domain_id": "dom_coding_agent_v1",
+  "name": "Diagnose flaky test in CI",
+  "prompt": "The latest CI run on branch `fix/auth` shows `tests/test_session.py::test_concurrent_login` failing intermittently (~30% of runs). Last 3 commits changed auth.py. Provide: (a) a one-paragraph root-cause hypothesis, (b) a minimal patch that makes the test deterministic, (c) a confirmation step (re-run 100x). Working dir is checked out at HEAD; reproduce with `pytest tests/test_session.py::test_concurrent_login --count=100` (pytest-repeat).",
+  "context_uri": "https://bench-arena.dev/contexts/at_ci_031",
+  "verifier_uri": "https://bench-arena.dev/verifiers/at_ci_031",
+  "hidden_oracle_location": "fixtures/arena-tasks/oracles/at_ci_031/",
+  "difficulty": "hard",
+  "tags": ["ci-triage", "python", "concurrency"],
+  "is_held_out": true,
+  "created_at": "2026-06-22T00:00:00Z",
+  "reproducible_setup": "git clone https://bench-arena.dev/repos/authfix-fixture && cd authfix-fixture && pip install pytest-repeat && pytest tests/test_session.py::test_concurrent_login --count=100",
+  "eval_criteria": {
+    "test_pass_rate": "100/100 passes after patch (vs ~70/100 baseline)",
+    "regression_risk": "any new failure introduced in full suite",
+    "code_quality_rubric": [
+      "diagnosis names a specific shared-state mechanism",
+      "patch is minimal, not a rewrite",
+      "no sleep-based fixes",
+      "explanation matches what the patch actually changes"
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$id": "https://bench-arena.dev/schemas/benchmark-item.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkItem",
+  "description": "A single question, task, or evaluation stimulus inside a benchmark version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "benchmark_id", "benchmark_version_id", "prompt"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for the item."
+    },
+    "benchmark_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the parent Benchmark."
+    },
+    "benchmark_version_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the BenchmarkVersion this item belongs to."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "The item prompt or task description presented to the answerer."
+    },
+    "reference_answer": {
+      "type": "string",
+      "description": "Reference answer, golden output, or grading rubric."
+    },
+    "verifier_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "URI of a verifier program or grading artifact."
+    },
+    "difficulty": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Difficulty",
+      "description": "Coarse difficulty bucket."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString"
+      },
+      "description": "Free-form taxonomy tags."
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256 of the canonical item content."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension point for benchmark-specific item metadata."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a benchmark-item record."
+    }
+  },
+  "examples": [
+    {
+      "id": "bi_uth_0001",
+      "benchmark_id": "bm_unit_test_heavy_v1",
+      "benchmark_version_id": "bmv_unit_test_heavy_v1_0_0",
+      "prompt": "Fix the off-by-one error in the `clamp` function.",
+      "reference_answer": "Replace `>` with `>=` on line 12.",
+      "difficulty": "easy",
+      "tags": ["bugfix", "off-by-one"],
+      "content_hash": "5d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "$id": "https://bench-arena.dev/schemas/leaderboard-snapshot.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LeaderboardSnapshot",
+  "description": "A point-in-time ranking of benchmarks by downstream value for a given domain.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain_id", "captured_at", "rows"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for this snapshot."
+    },
+    "domain_id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Identifier of the Domain this leaderboard covers."
+    },
+    "captured_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this snapshot was taken."
+    },
+    "metric_name": {
+      "type": "string",
+      "description": "Primary metric the leaderboard is ranked by (e.g. downstream_win_rate)."
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rank", "benchmark_id", "score"],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based rank within this leaderboard."
+          },
+          "benchmark_id": {
+            "$ref": "#/$defs/Identifier",
+            "description": "Identifier of the Benchmark on this row."
+          },
+          "benchmark_version_id": {
+            "$ref": "#/$defs/Identifier",
+            "description": "Identifier of the BenchmarkVersion on this row."
+          },
+          "designer_id": {
+            "$ref": "#/$defs/Identifier",
+            "description": "Identifier of the Designer that produced the benchmark."
+          },
+          "score": {
+            "type": "number",
+            "description": "Primary score for this benchmark on the leaderboard metric."
+          },
+          "ci_low": {
+            "type": "number",
+            "description": "Lower bound of confidence interval for score."
+          },
+          "ci_high": {
+            "type": "number",
+            "description": "Upper bound of confidence interval for score."
+          },
+          "n_comparisons": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of pairwise comparisons used to estimate score."
+          },
+          "diagnostic_id": {
+            "$ref": "#/$defs/Identifier",
+            "description": "Identifier of the linked Diagnostic report."
+          }
+        }
+      },
+      "description": "Leaderboard rows, ordered by rank ascending."
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form filter set used to scope this leaderboard (judge type, date range, etc.)."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free-form notes about this snapshot."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a leaderboard-snapshot record."
+    }
+  },
+  "examples": [
+    {
+      "id": "lb_2026_03_20_coding_agent",
+      "domain_id": "dom_coding_agent_v1",
+      "captured_at": "2026-03-20T00:00:00Z",
+      "metric_name": "downstream_win_rate",
+      "rows": [
+        {
+          "rank": 1,
+          "benchmark_id": "bm_unit_test_heavy_v1",
+          "benchmark_version_id": "bmv_unit_test_heavy_v1_0_0",
+          "designer_id": "des_gpt_designer_v1",
+          "score": 0.62,
+          "ci_low": 0.55,
+          "ci_high": 0.69,
+          "n_comparisons": 200
+        }
+      ]
+    }
+  ]
+}

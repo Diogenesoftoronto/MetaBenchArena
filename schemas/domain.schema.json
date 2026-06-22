@@ -1,0 +1,64 @@
+{
+  "$id": "https://bench-arena.dev/schemas/domain.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Domain",
+  "description": "A target problem domain in which benchmarks and arena tasks are authored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "created_at"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Identifier",
+      "description": "Stable opaque identifier for the domain."
+    },
+    "name": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Human-readable display name."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-_a-z0-9]*[a-z0-9])?$",
+      "description": "URL-safe slug used for routing."
+    },
+    "description": {
+      "type": "string",
+      "description": "Long-form description of the problem domain."
+    },
+    "intended_construct": {
+      "type": "string",
+      "description": "What this domain is supposed to measure (construct validity)."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString"
+      },
+      "description": "Free-form taxonomy tags."
+    },
+    "created_at": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/IsoTimestamp",
+      "description": "When this domain record was first created."
+    },
+    "homepage_uri": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/Uri",
+      "description": "Optional landing page for the domain."
+    }
+  },
+  "$defs": {
+    "Identifier": {
+      "$ref": "https://bench-arena.dev/schemas/common.schema.json#/$defs/NonEmptyString",
+      "description": "Opaque stable identifier for a domain record."
+    }
+  },
+  "examples": [
+    {
+      "id": "dom_coding_agent_v1",
+      "name": "Coding Agent",
+      "slug": "coding-agent",
+      "description": "Software-engineering agents that edit repositories and run tests.",
+      "intended_construct": "Real-world software engineering competence.",
+      "tags": ["code", "agent"],
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ]
+}
